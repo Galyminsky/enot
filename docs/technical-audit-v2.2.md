@@ -43,8 +43,8 @@ The owner approved extending the existing v2.2 stabilization cycle after reviewi
 | 12 | Evaluate and test a restrictive meta CSP and feasible security controls on GitHub Pages | P1 |
 | 13 | Review Web3Forms account-level anti-spam settings and privacy-compatible free options | P1 |
 | 14 | Publish the verified APK signing certificate SHA-256 fingerprint separately from the file hash | P1 |
-| 15 | Substantiate pedagogical review with verified scope, role and date; obtain consent before naming the reviewer | P1 |
-| 16 | Version legal documents and add verified effective/update dates | P1 |
+| 15 | Verify existing pedagogical-review claims; defer the dedicated educator page to a later release | P1 (claims); future (page) |
+| 16 | Audit and prepare legally sound documents for the website and all three apps, prioritizing Kazakhstan law; verify dates and revision history | P1 |
 | 17 | Research RU/KK search demand and semantics | P2 |
 | 18 | Improve concrete, factual product and homepage copy without redesign | P2 |
 | 19 | Investigate homepage LCP and optimize only on evidence | P2 |
@@ -53,3 +53,10 @@ The owner approved extending the existing v2.2 stabilization cycle after reviewi
 Decisions: keep the existing URLs, GitHub Pages, approved design, working feedback form, APK distribution and indexable product pages with explicit pre-release status. No new domain, analytics provider, CAPTCHA or paid service without separate justification and approval. Do not claim features, reviews, app availability or search volumes without evidence. No merge to main before acceptance. For each item: identify root cause, compare alternatives, challenge assumptions, choose the smallest justified fix, implement and verify.
 
 Latest confirmed baseline before these follow-up tasks: CI passed all three jobs, axe-core 52 states with zero detected violations. Mobile lab Lighthouse Performance: home 91, download 97, three product pages 100; Accessibility, Best Practices, SEO all 100 across the five tested pages. Home LCP 3.2 s, download 2.6 s. Main is reported unprotected; no rulesets returned, detailed protection endpoint denied by integration. Root robots.txt is available and points to the correct sitemap. APK signature and SHA-256 verified; internal Android version remains 2.5 (8). PR #5 stays draft.
+
+
+## Owner clarification — 2026-12-07
+
+- A dedicated educator/contributor page is a separate future feature, outside the current v2.2 implementation scope. Its purpose is to recognize actual pedagogical contributions and provide educators with a public reference useful for their professional reporting. The proposed profile content is photo, brief professional information, experience, years of service and specific contribution to the project. Publication requires verified information and the educator's permission; do not invent credentials, contributions or official endorsement. The future page design, URL, and evidence/reporting format are not yet approved. Existing review claims should be verified independently.
+- Expand stage 16 from date/version cleanup into a substantive legal audit of the site, СчётЕнот, ЗадачЕнот and СпикЕнот. Kazakhstan is the primary jurisdiction. Review current official legislation at implementation time, actual data flows and SDKs for each product, children's privacy and consent, hosting/feedback providers, cross-border processing, storage, retention, rights and contact mechanisms. Audit the existing privacy policies and terms of use, prepare missing app-specific documents, and align them with actual functionality and Google Play disclosures. Do not copy one policy across products blindly. Preserve existing legal URLs and RU/KK/EN document language structure where applicable; verify translations against the authoritative text. Add verified effective dates and revision history, not invented dates. Flag unresolved legal questions and require qualified local legal review where appropriate; no unsupported compliance guarantee.
+- All other previously agreed follow-up tasks remain in scope. This clarification records scope only; no public site, policy text or educator profile has been changed.
