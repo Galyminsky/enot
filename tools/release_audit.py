@@ -30,6 +30,8 @@ def inspect_site():
                     "Content-Type","Cache-Control","Strict-Transport-Security",
                     "Content-Security-Policy","X-Content-Type-Options","X-Frame-Options","Referrer-Policy")}
                 print(f"LIVE {r.status} {url} final={r.url} headers={headers}")
+                if url.endswith("/robots.txt"):
+                    print("  robots directives:", body.decode("utf-8", errors="replace")[:1000])
                 if url in urls[:10]:
                     match = re.search(rb'<meta name="enot-site-version" content="([^"]+)"', body)
                     print("  version:", match[1].decode() if match else "not declared")

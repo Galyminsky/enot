@@ -15,3 +15,9 @@ for path in sorted(out.glob("lighthouse-*.json")):
     for key,v in audits.items():
         if v.get("scoreDisplayMode") in ("numeric","binary") and v.get("score") is not None and v["score"] < .9:
             print(f"  {key}: {v.get('displayValue') or v.get('title')}")
+
+    for key in ("lcp-breakdown-insight","lcp-discovery-insight","render-blocking-insight","image-delivery-insight","network-dependency-tree-insight","largest-contentful-paint-element"):
+        audit = audits.get(key,{})
+        details = audit.get("details",{})
+        if details and path.stem in ("lighthouse-home","lighthouse-download"):
+            print(f"  {key} details: {json.dumps(details,ensure_ascii=False)[:3500]}")
