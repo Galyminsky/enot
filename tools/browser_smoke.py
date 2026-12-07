@@ -85,6 +85,20 @@ def main():
                 expect(page.locator(".enot-support-fab")).to_be_visible()
                 assert page.evaluate("window.__cspViolations") == [], f"CSP violation on {url}"
         print(f"Checked {len(routes)} routes at 5 viewport widths.")
+        text_overflow = []
+        for width in (390, 1440):
+            page.set_viewport_size({"width":width,"height":900})
+            for url in routes:
+                page.goto(url,wait_until="load")
+                page.evaluate("""() => {const root=document.documentElement;root.style.fontSize=(parseFloat(getComputedStyle(root).fontSize)*2)+'px';}""")
+                page.evaluate("document.fonts.ready")
+                if page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"):
+                    text_overflow.append(f"{width}px {url}")
+                page.locator(".enot-support-fab").click()
+                expect(page.locator("#enot-support-dialog")).to_be_visible()
+                page.keyboard.press("Escape")
+        print(f"TEXT RESIZE: {len(routes)*2} route/viewport states at 200% root text size; overflow: {text_overflow}")
+        # Font-only scaling is diagnostic, distinct from physical browser zoom.
         assert not layout, "Horizontal overflow:\n" + "\n".join(layout)
         assert not missing, "Missing resources:\n" + "\n".join(sorted(set(missing)))
         assert not errors, "Page errors:\n" + "\n".join(errors)

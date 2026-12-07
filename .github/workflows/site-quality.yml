@@ -5,6 +5,11 @@ on:
   push:
     branches: [technical-audit-v2.2]
   workflow_dispatch:
+    inputs:
+      lcp_experiment:
+        description: Run optional six-sample homepage preload experiment
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -59,6 +64,7 @@ jobs:
         env:
           AXE_PATH: ${{ runner.temp }}/enot-audit/node_modules/axe-core/axe.min.js
           AUDIT_DIR: ${{ runner.temp }}/enot-reports
+          RUN_LCP_EXPERIMENT: ${{ inputs.lcp_experiment || false }}
         run: |
           mkdir -p "$AUDIT_DIR" "$RUNNER_TEMP/enot-web"
           ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/enot-web/enot"
@@ -77,8 +83,10 @@ jobs:
             "$lh" "http://127.0.0.1:8765/enot/$slug" --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --only-categories=performance,accessibility,best-practices,seo --output=json --output-path="$AUDIT_DIR/lighthouse-$path.json" --quiet
           done
           python tools/lighthouse_summary.py
-          export LIGHTHOUSE_BIN="$lh"
-          python tools/lcp_experiment.py
+          if [ "$RUN_LCP_EXPERIMENT" = "true" ]; then
+            export LIGHTHOUSE_BIN="$lh"
+            python tools/lcp_experiment.py
+          fi
       - name: Save diagnostic reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

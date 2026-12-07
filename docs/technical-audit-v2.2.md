@@ -74,3 +74,8 @@ Latest confirmed baseline before these follow-up tasks: CI passed all three jobs
 
 ### CSS coverage and cleanup
 Chromium observed rule-range coverage: site.css 86.0%, support.css 89.9%, v2.css 90.7% (character-range fraction, not proof of unused CSS). Removed only the obsolete mobile disclosure navigation, desktop-only legacy nav link and old footer-brand rule: 1,377 characters. No references to these classes in the 23 pages or runtime JS; generic design-system utilities retained. Generated CSS and source module kept in lockstep. Centralized four runtime asset cache IDs and added content-version validation to the local preflight.
+
+### Measured performance decision
+The six alternating mobile lab runs produced median LCP 3155.78 ms (baseline) vs 3153.30 ms (responsive preload), both Performance 93. Improvement 2.48 ms is insignificant; no preload added. Existing high-priority, discoverable responsive hero retained. LCP experiment remains an optional manual CI diagnostic, not a mandatory six-run cost on every update. No claim of field Core Web Vitals improvement.
+
+Lighthouse's robots audit reports a protocol CSP violation from Network.loadNetworkResource, including when the lab root serves the known valid robots directives. Raw local SEO 92 is reported honestly; the published root robots file independently returned HTTP 200 with the expected sitemap. No production policy relaxation or project-level fake robots file just to raise a lab score. Other SEO checks and indexability remain intact.

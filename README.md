@@ -24,3 +24,5 @@ The published HTML is static. No runtime build framework is required.
 - Browser smoke now tests malformed/error API responses, retries, duplicate submissions, pending dialog closure, timeout, keyboard navigation and actual CSP enforcement without sending mail. CSS coverage is diagnostic and does not authorize automatic deletion.
 
 - Runtime CSS/JS cache URLs are now checked against actual Git blob IDs by `tools/cache_versions.py`. The release preflight `--write` updates all four assets consistently; normal preflight rejects stale versions. These IDs are only cache identifiers, not security hashes.
+
+- The optional Lighthouse preload experiment can be selected on manual workflow dispatch. It is disabled for routine CI to avoid six redundant lab runs. The raw SEO score may show a robots diagnostic caused by restrictive CSP in Chromium's devtools fetch; verify the actual root robots separately rather than weakening CSP for a score.
