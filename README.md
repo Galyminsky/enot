@@ -19,3 +19,6 @@ The published HTML is static. No runtime build framework is required.
 - A release must be reviewed before merging to main. Verify external links, actual APK signature/version, live HTTP headers and browser performance separately.
 
 - Responsive image variants: `python -m pip install Pillow==13.0.0`, then `python tools/prepare_images.py --write` when updating originals. Regenerate the image manifest intentionally; `python tools/check_images.py` checks committed bytes. Keep full-resolution originals for high-DPI displays.
+
+- One-command local preflight: `python tools/prepare_release.py` (read-only). Use `--write` to regenerate CSS/form and update their cache references, followed by static QA. No automatic push/deployment. Existing Windows publishing script is maintained outside this repository; integration still needs verification before release.
+- Browser smoke now tests malformed/error API responses, retries, duplicate submissions, pending dialog closure, timeout, keyboard navigation and actual CSP enforcement without sending mail. CSS coverage is diagnostic and does not authorize automatic deletion.

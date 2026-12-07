@@ -17,7 +17,7 @@ def pages():
 def main():
     missing = []
     submitted = []
-    state = {"fail": False}
+    state = {"fail": False, "mode": "normal", "held": []}
     def route_handler(route):
         req = route.request
         if req.url == API:
@@ -29,6 +29,18 @@ def main():
             data = req.post_data_json
             assert req.method == "POST" and data["email"] == "test@example.invalid"
             submitted.append({"message": data["message"], "app": data["app"]})
+            if state["mode"] == "hold":
+                state["held"].append(route)
+                return
+            if state["mode"] == "network":
+                route.abort("failed")
+                return
+            if state["mode"] == "malformed":
+                route.fulfill(status=200, headers={"access-control-allow-origin": "*"}, content_type="application/json", body="{invalid")
+                return
+            if state["mode"] == "negative":
+                route.fulfill(status=200, headers={"access-control-allow-origin": "*"}, json={"success": False})
+                return
             route.fulfill(status=503 if state["fail"] else 200,
                 headers={"access-control-allow-origin": "*"},
                 json={"success": not state["fail"]})
@@ -128,6 +140,80 @@ def main():
         print("CSP: blocked inline script and unauthorized network destination; permitted local assets and mocked form.")
         assert len(submitted) == 6, f"Unexpected number of mock submissions: {len(submitted)}"
         assert all(item["message"] == "Offline regression test" for item in submitted)
+
+        page.goto(BASE, wait_until="load")
+        fab = page.locator(".enot-support-fab")
+        fab.focus()
+        page.keyboard.press("Enter")
+        dialog = page.locator("#enot-support-dialog")
+        expect(dialog).to_be_visible()
+        for _ in range(12):
+            page.keyboard.press("Tab")
+            assert page.evaluate("document.activeElement === document.body || document.querySelector('#enot-support-dialog').contains(document.activeElement)"), "Focus escaped to background"
+        form = dialog.locator("form")
+        submit = form.locator('button[type="submit"]')
+        msg = form.locator('[name="message"]')
+        email = form.locator('[name="email"]')
+        consent = form.locator('[name="consent"]')
+        count = len(submitted)
+        form.locator('[name="app"]').select_option("СчётЕнот")
+        form.locator('[name="topic"]').select_option(index=1)
+        msg.fill("Offline edge case")
+        email.fill("not-an-email")
+        submit.click()
+        expect(email).to_have_attribute("aria-invalid","true")
+        assert len(submitted) == count
+        email.fill("test@example.invalid")
+        submit.click()
+        expect(consent).to_have_attribute("aria-invalid","true")
+        assert len(submitted) == count
+        consent.check()
+        for mode in ("negative", "malformed", "network"):
+            state["mode"] = mode
+            submit.click()
+            expect(form.locator(".enot-support-status")).to_have_attribute("data-error","true")
+            expect(submit).to_be_enabled()
+            expect(msg).to_have_value("Offline edge case")
+            assert len(submitted) == count + 1
+            count += 1
+        # A slow request remains pending if the dialog closes. Repeated submission is ignored.
+        state["mode"] = "hold"
+        submit.click()
+        expect(submit).to_be_disabled()
+        page.wait_for_function("document.querySelector('#enot-support-form').getAttribute('aria-busy') === 'true'")
+        page.wait_for_timeout(100)
+        assert len(state["held"]) == 1
+        form.evaluate("(f)=>f.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))")
+        assert len(submitted) == count + 1
+        page.keyboard.press("Escape")
+        expect(dialog).to_be_hidden()
+        expect(fab).to_be_focused()
+        state["held"].pop().fulfill(status=200,headers={"access-control-allow-origin":"*"},json={"success":True})
+        expect(form).to_be_hidden()
+        expect(fab).to_be_focused()
+        fab.click()
+        expect(dialog.locator(".enot-support-confirmation")).to_be_focused()
+        dialog.locator("[data-enot-support-reset]").click()
+        expect(msg).to_have_value("")
+        # Abort after the actual 20-second timeout using the browser's virtual clock.
+        page.clock.install()
+        email.fill("test@example.invalid")
+        form.locator('[name="app"]').select_option("СчётЕнот")
+        form.locator('[name="topic"]').select_option(index=1)
+        consent.check()
+        msg.fill("Offline timeout")
+        submit.click()
+        expect(submit).to_be_disabled()
+        page.wait_for_timeout(100)
+        assert len(state["held"]) == 1
+        page.clock.fast_forward(21000)
+        expect(submit).to_be_enabled(timeout=5000)
+        expect(form.locator(".enot-support-status")).to_have_attribute("data-error","true")
+        expect(msg).to_have_value("Offline timeout")
+        state["held"].clear()
+        state["mode"] = "normal"
+        assert page.evaluate("window.__cspViolations") == [], "CSP blocked form recovery"
+        print("Extended form tests: invalid email/consent, negative API response, malformed JSON, network error, duplicate submit, close while pending, virtual timeout and keyboard navigation passed.")
         ctx.close()
         nojs = browser.new_context(java_script_enabled=False, service_workers="block")
         nojs.route("**/*", route_handler)

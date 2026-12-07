@@ -25,10 +25,7 @@ jobs:
           node-version: '22'
       - name: Static checks
         run: |
-          python tools/build-css.py
-          python tools/check_site.py
-          python tools/check_images.py
-          python tools/sync_support.py
+          python tools/prepare_release.py
           node --check assets/js/support.js
       - name: Install test browser
         run: |
@@ -70,6 +67,7 @@ jobs:
           trap 'kill "$server"' EXIT
           for i in $(seq 1 10); do curl -fsS http://127.0.0.1:8765/enot/ >/dev/null && break; sleep 1; done
           python tools/accessibility_audit.py
+          python tools/css_coverage.py
           export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
           lh="$RUNNER_TEMP/enot-audit/node_modules/.bin/lighthouse"
           for path in home schetenot zadachenot speakenot download; do
