@@ -58,8 +58,10 @@
   ]
 }
 </script>
-<meta name="enot-site-version" content="2.0.1">
+<meta name="enot-site-version" content="2.1">
 <link rel="stylesheet" href="./assets/css/v2.css?v=6f24f4f1500b">
+<link rel="stylesheet" href="/enot/assets/css/support.css?v=52f3f65c0a34"/>
+<script defer src="/enot/assets/js/support.js?v=2531cbfabe24"></script>
 </head>
 <body id="top">
 <a class="skip-link" href="#main">К содержанию</a>
@@ -113,6 +115,7 @@
 <div class="container stack">
 <h2 id="support-title">Связаться с автором</h2>
 <p class="text-secondary">Есть вопросы, нашли ошибку или хотите предложить улучшение? Свяжитесь со мной удобным способом. Не отправляйте персональные данные детей.</p>
+<a class="button enot-support-inline" data-enot-support-open href="mailto:galyaminsky@gmail.com">Написать нам</a>
 <div class="home-contact-grid">
 <a class="home-contact-card" href="https://t.me/Yuriy_Galyaminsky"><img alt="" width="48" height="48" src="./assets/icons/icon-telegram.svg" loading="lazy" decoding="async"/><span class="home-contact-card__text"><span class="home-contact-card__name">Telegram</span><span class="home-contact-card__detail">Написать в Telegram</span></span></a>
 <a class="home-contact-card" href="https://vk.ru/lisander_baukmod"><img alt="" width="48" height="48" src="./assets/icons/icon-vk.svg" loading="lazy" decoding="async"/><span class="home-contact-card__text"><span class="home-contact-card__name">ВКонтакте</span><span class="home-contact-card__detail">Открыть профиль</span></span></a>
@@ -122,5 +125,26 @@
 </section>
 </main>
 <footer class="site-footer site-footer--redesign on-primary"><div class="container footer-inner"><div class="footer-navigation"><div class="footer-series"><div class="footer-series__lockup"><img class="" src="./assets/images/illustrations/raccoon-welcome-96w.webp" width="840" height="768" alt="" decoding="async" loading="lazy"/><p class="footer-series__title">Серия «Енот»</p></div><p class="footer-series__description">Бесплатные приложения для учёбы и самостоятельной практики.</p></div><div class="footer-column"><p class="footer-column__title">Проект</p><ul class="footer-links"><li><a href="./">Главная</a></li><li><a href="schetenot/"><span class="brand-name"><span class="brand-blue">Счёт</span><span class="brand-orange">Енот</span></span></a></li><li><a href="zadachenot/"><span class="brand-name"><span class="brand-blue">Задач</span><span class="brand-orange">Енот</span></span></a></li><li><a href="speakenot/"><span class="brand-name"><span class="brand-blue">Спик</span><span class="brand-orange">Енот</span></span></a></li><li><a href="download/">Скачать</a></li><li><a href="./#about">О проекте</a></li><li><a href="./#support">Поддержка</a></li></ul></div><div class="footer-column footer-documents"><p class="footer-column__title">Документы</p><ul class="footer-links"><li><a href="./privacy/">Политика конфиденциальности</a></li><li><a href="./terms/">Условия использования</a></li></ul></div><div class="footer-column footer-store"><p class="footer-column__title"><span class="brand-name"><span class="brand-blue">Счёт</span><span class="brand-orange">Енот</span></span></p><a class="footer-store__badge" href="https://play.google.com/store/apps/details?id=me.proton.jobforandroid.compositionofnumbers&amp;referrer=utm_source%3Denot_website%26utm_medium%3Dreferral%26utm_campaign%3Dhome_ru%26utm_content%3Dfooter_badge"><img class="" src="./assets/images/badges/google-play-ru.svg" width="239" height="71" alt="Скачать в Google Play" decoding="async" loading="lazy"/></a></div></div><hr class="footer-divider"/><div class="footer-bottom"><p>© 2026 Енот. Yuriy Galyaminsky.</p><div class="footer-bottom__languages"><span lang="ru" aria-current="true">Русский</span> / <a href="kk/" hreflang="kk" lang="kk">Қазақша</a></div></div></div></footer>
+
+<!-- ENOT Support 2.1 -->
+<a href="mailto:galyaminsky@gmail.com" class="enot-support-fab" data-enot-support-open aria-label="Обратная связь"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 48 48" fill="none"><path d="M44 12C44 9.8 42.2 8 40 8H8C5.8 8 4 9.8 4 12M44 12V36C44 38.2 42.2 40 40 40H8C5.8 40 4 38.2 4 36V12M44 12L24 26L4 12" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Обратная связь</span></a>
+<dialog class="enot-support-dialog" id="enot-support-dialog" aria-labelledby="enot-support-title" data-default-app="" data-sending="Отправляем…" data-success="Спасибо! Сообщение отправлено." data-error="Не удалось подтвердить отправку. Проверьте интернет и попробуйте снова или напишите по почте." data-preview="Предпросмотр: сообщение не отправлено. Это тестовое состояние." data-retry="Отправить ещё" data-invalid="Заполните обязательные поля." data-limit="Пожалуйста, уточните сообщение (до 3000 символов)." data-send="Отправить сообщение">
+<div class="enot-support-closebar"><span>Обратная связь</span><button type="button" class="enot-support-close" data-enot-support-close>Закрыть</button></div>
+<div class="enot-support-body">
+<div class="enot-support-heading"><h2 id="enot-support-title" tabindex="-1">Написать нам</h2><img src="/enot/assets/images/illustrations/decor-sparkles.svg" width="72" height="72" alt=""/></div>
+<p class="enot-support-intro">Расскажите о проблеме, задайте вопрос или предложите улучшение. Ответим на указанную почту.</p>
+<form class="enot-support-form" id="enot-support-form" method="post" novalidate>
+<div class="enot-support-grid">
+<label class="enot-support-field"><span>Ваше имя</span><input name="name" type="text" autocomplete="name" maxlength="100" placeholder="Как к вам обращаться"/></label>
+<label class="enot-support-field"><span>Email <span class="enot-support-required" aria-hidden="true">*</span></span><input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="name@example.com"/></label>
+<label class="enot-support-field"><span>Приложение <span class="enot-support-required" aria-hidden="true">*</span></span><select name="app" required><option value="" disabled selected>Выберите приложение</option><option value="СчётЕнот">СчётЕнот</option><option value="ЗадачЕнот">ЗадачЕнот</option><option value="СпикЕнот">СпикЕнот</option><option value="Сайт / другое">Сайт / другое</option></select></label><label class="enot-support-field"><span>Тема обращения <span class="enot-support-required" aria-hidden="true">*</span></span><select name="topic" required><option value="" disabled selected>Выберите тему</option><option value="Ошибка">Ошибка</option><option value="Предложение">Предложение</option><option value="Вопрос">Вопрос</option><option value="Другое">Другое</option></select></label>
+<label class="enot-support-field enot-support-wide"><span>Сообщение <span class="enot-support-required" aria-hidden="true">*</span></span><textarea name="message" required maxlength="3000" rows="4" placeholder="Опишите вопрос, ошибку или предложение"></textarea></label>
+</div>
+<div hidden aria-hidden="true"><input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off"/></div>
+<div class="enot-support-privacy"><p class="enot-support-warning">Не указывайте персональные данные детей.</p><label class="enot-support-consent"><input type="checkbox" name="consent" required/><span>Я совершеннолетний пользователь и согласен на обработку данных для ответа на обращение, включая передачу Web3Forms за пределы Казахстана. <span class="enot-support-required" aria-hidden="true">*</span></span></label><a href="/enot/privacy/" target="_blank" rel="noopener noreferrer">Политика конфиденциальности</a></div>
+<div class="enot-support-actions"><button class="button enot-support-submit" type="submit">Отправить сообщение</button><p class="enot-support-status" role="status" aria-live="polite" aria-atomic="true"></p></div>
+<p class="enot-support-caption"> <span class="enot-support-required" aria-hidden="true">*</span> Обязательные поля</p>
+</form><div class="enot-support-success" hidden><p tabindex="-1" class="enot-support-confirmation" role="status"></p><button type="button" class="button" data-enot-support-reset>Отправить ещё</button></div>
+</div></dialog>
 </body>
 </html>
