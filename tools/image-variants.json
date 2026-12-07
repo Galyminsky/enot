@@ -1,0 +1,137 @@
+[
+  {
+    "path": "assets/images/screens/speakenot-favorites-ru-320w.webp",
+    "source": "assets/images/screens/speakenot-favorites-ru.webp",
+    "original_bytes": 122496,
+    "bytes": 74174,
+    "width": 320,
+    "height": 696,
+    "sha256": "d6df9de5f7e2ed156e7cc7ffcc4949893417c131fd35ea928fcf4db194c15c87"
+  },
+  {
+    "path": "assets/images/screens/speakenot-history-ru-320w.webp",
+    "source": "assets/images/screens/speakenot-history-ru.webp",
+    "original_bytes": 114080,
+    "bytes": 75254,
+    "width": 320,
+    "height": 696,
+    "sha256": "193dee658c815b69ccd3434961e2ff6b61ece6275543ff28d74ff062d139fa35"
+  },
+  {
+    "path": "assets/images/screens/speakenot-home-ru-320w.webp",
+    "source": "assets/images/screens/speakenot-home-ru.webp",
+    "original_bytes": 181676,
+    "bytes": 99240,
+    "width": 320,
+    "height": 696,
+    "sha256": "155968f5290daf1c441c7152e330d2ee672646faf6cd1ce7c73ca43bef486cb6"
+  },
+  {
+    "path": "assets/images/screens/speakenot-search-ru-320w.webp",
+    "source": "assets/images/screens/speakenot-search-ru.webp",
+    "original_bytes": 172710,
+    "bytes": 95072,
+    "width": 320,
+    "height": 696,
+    "sha256": "deed0f287689437544f36183491da1280fdb30fdb32eeb393702382bd53b3eb3"
+  },
+  {
+    "path": "assets/images/screens/speakenot-word-flower-ru-320w.webp",
+    "source": "assets/images/screens/speakenot-word-flower-ru.webp",
+    "original_bytes": 124776,
+    "bytes": 70932,
+    "width": 320,
+    "height": 696,
+    "sha256": "c2b129dbde6bc23fff2bd0f938160914fbdcba987d017104d60a6c3c7ad1cfc4"
+  },
+  {
+    "path": "assets/images/screens/speakenot-word-tree-ru-320w.webp",
+    "source": "assets/images/screens/speakenot-word-tree-ru.webp",
+    "original_bytes": 226750,
+    "bytes": 122886,
+    "width": 320,
+    "height": 696,
+    "sha256": "660807cc5175419bb37fe6680cf294cc14f5133dcc02676d35d3875a54b80990"
+  },
+  {
+    "path": "assets/images/screens/zadachenot-guided-ru-320w.webp",
+    "source": "assets/images/screens/zadachenot-guided-ru.webp",
+    "original_bytes": 69636,
+    "bytes": 58936,
+    "width": 320,
+    "height": 696,
+    "sha256": "13a2e775722cf2387034e59452fba4fc46e905d35be9cea8d80a887db80d59f1"
+  },
+  {
+    "path": "assets/images/screens/zadachenot-home-ru-320w.webp",
+    "source": "assets/images/screens/zadachenot-home-ru.webp",
+    "original_bytes": 92192,
+    "bytes": 66672,
+    "width": 320,
+    "height": 696,
+    "sha256": "7af2ba47675c0b361a95585f3f464ce1f20ed6d9108f29ad5da5fed63cdcf903"
+  },
+  {
+    "path": "assets/images/screens/zadachenot-independent-ru-320w.webp",
+    "source": "assets/images/screens/zadachenot-independent-ru.webp",
+    "original_bytes": 79332,
+    "bytes": 59330,
+    "width": 320,
+    "height": 696,
+    "sha256": "2522962ae1dc9d9afdccdb4717ef0f2aed220d798ddafbab638757acbc1e9e3d"
+  },
+  {
+    "path": "assets/images/screens/zadachenot-result-ru-320w.webp",
+    "source": "assets/images/screens/zadachenot-result-ru.webp",
+    "original_bytes": 93494,
+    "bytes": 69744,
+    "width": 320,
+    "height": 696,
+    "sha256": "e725723be6fcec0cf3a753fdbd4773071f9a344f0e37d662774c8947724d3288"
+  },
+  {
+    "path": "assets/images/screens/zadachenot-solution-ru-320w.webp",
+    "source": "assets/images/screens/zadachenot-solution-ru.webp",
+    "original_bytes": 96944,
+    "bytes": 78514,
+    "width": 320,
+    "height": 696,
+    "sha256": "bd661e438244575f6d8c612c5d161766484d2f21e492b12f70c2ef4c2a78c319"
+  },
+  {
+    "path": "assets/images/illustrations/logo-speakenot-96w.webp",
+    "source": "assets/images/illustrations/logo-speakenot.webp",
+    "original_bytes": 86128,
+    "bytes": 15302,
+    "width": 96,
+    "height": 96,
+    "sha256": "6581caaa5607c80f903b2488932e97a46d420e4a39db217861e7d407f0cbf936"
+  },
+  {
+    "path": "assets/images/illustrations/logo-speakenot-192w.webp",
+    "source": "assets/images/illustrations/logo-speakenot.webp",
+    "original_bytes": 86128,
+    "bytes": 43902,
+    "width": 192,
+    "height": 192,
+    "sha256": "09128d400d84798f208d44e594bf6ef974e077fcfc499c4dbcb219fa5eb791e5"
+  },
+  {
+    "path": "assets/images/illustrations/logo-zadachenot-96w.webp",
+    "source": "assets/images/illustrations/logo-zadachenot.webp",
+    "original_bytes": 93734,
+    "bytes": 16554,
+    "width": 96,
+    "height": 96,
+    "sha256": "e71008f5a0ce6eb7b61b4cb838a21fc47a54eb719812a652e3b0577c7edb570c"
+  },
+  {
+    "path": "assets/images/illustrations/logo-zadachenot-192w.webp",
+    "source": "assets/images/illustrations/logo-zadachenot.webp",
+    "original_bytes": 93734,
+    "bytes": 47584,
+    "width": 192,
+    "height": 192,
+    "sha256": "232de411cc0dd9a02d3161eca6ce96d0c2f1f1ab3687bdca0682429096417bac"
+  }
+]
