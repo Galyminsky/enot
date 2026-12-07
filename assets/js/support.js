@@ -20,7 +20,7 @@
   let opener = null, pending = false;
   function announce(text, error = false) { status.textContent = text; status.dataset.error = String(error); }
   function reset() {
-    form.reset(); app.value = copy.defaultApp || ''; form.hidden = false; success.hidden = true;
+    form.reset(); message.setCustomValidity(''); app.value = copy.defaultApp || ''; form.hidden = false; success.hidden = true;
     form.querySelectorAll('[aria-invalid]').forEach(el => {el.removeAttribute('aria-invalid'); el.classList.remove('enot-support-invalid');});
     announce('');
   }
@@ -31,23 +31,25 @@
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault(); if (dialog.open) return;
       opener = el; dialog.showModal(); document.documentElement.classList.add('enot-support-open');
-      title.focus({preventScroll:true}); dialog.scrollTop = 0;
+      (success.hidden ? title : confirmation).focus({preventScroll:true}); dialog.scrollTop = 0;
     });
   });
   dialog.querySelectorAll('[data-enot-support-close]').forEach(el => el.addEventListener('click', () => dialog.close()));
   dialog.addEventListener('close', () => {document.documentElement.classList.remove('enot-support-open'); if(opener) opener.focus({preventScroll:true});});
   dialog.addEventListener('click', e => {if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
   dialog.querySelector('[data-enot-support-reset]').addEventListener('click', () => {reset(); title.focus({preventScroll:true}); dialog.scrollTop=0;});
-  form.addEventListener('input', e => {if(e.target.validity?.valid){e.target.removeAttribute('aria-invalid');e.target.classList.remove('enot-support-invalid');}});
+  form.addEventListener('input', e => {if(e.target === message) message.setCustomValidity(''); if(e.target.validity?.valid){e.target.removeAttribute('aria-invalid');e.target.classList.remove('enot-support-invalid');}});
   form.addEventListener('submit', async e => {
     e.preventDefault(); if(pending) return;
-    message.setCustomValidity(message.value.trim() ? '' : copy.limit);
+    const trimmedMessage = message.value.trim();
+    message.setCustomValidity(!trimmedMessage ? copy.invalid : trimmedMessage.length > message.maxLength ? copy.limit : '');
+    form.querySelectorAll('[aria-invalid]').forEach(el => {el.removeAttribute('aria-invalid');el.classList.remove('enot-support-invalid');});
     const invalid = [...form.elements].filter(el => el.willValidate && !el.validity.valid);
     if(invalid.length){invalid.forEach(el=>{el.setAttribute('aria-invalid','true');el.classList.add('enot-support-invalid');});announce(copy.invalid,true);invalid[0].reportValidity();invalid[0].focus();return;}
     if(form.elements.botcheck.checked){announce(copy.error,true);return;}
     pending=true; submit.disabled=true; submit.textContent=copy.sending; form.setAttribute('aria-busy','true');announce(copy.sending);
     const fields=[...form.querySelectorAll('input:not([type=hidden]),select,textarea')];
-    const payload={access_key:accessKey,subject:'ЕНОТ — Новое обращение',from_name:'Серия Енот',name:form.elements.name.value.trim(),email:email.value.trim(),app:app.value,topic:topic.value,message:message.value.trim(),site_language:document.documentElement.lang,page:live?location.origin+location.pathname:'preview',consent:'adult / processing and cross-border transfer / v2.1 / '+document.documentElement.lang};
+    const payload={access_key:accessKey,subject:'ЕНОТ — Новое обращение',from_name:'Серия Енот',name:form.elements.name.value.trim(),email:email.value.trim(),app:app.value,topic:topic.value,message:trimmedMessage,site_language:document.documentElement.lang,page:live?location.origin+location.pathname:'preview',consent:'adult / processing and cross-border transfer / v2.1 / '+document.documentElement.lang};
     fields.forEach(el=>el.disabled=true);
     const controller=new AbortController(); const timer=setTimeout(()=>controller.abort(),20000);
     try {
@@ -57,9 +59,8 @@
         const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload),signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
         const result=await response.json();if(!response.ok||result.success!==true)throw new Error('Submission not confirmed');
       }
-      reset();form.hidden=true;success.hidden=false;confirmation.textContent=live?copy.success:copy.preview;confirmation.focus({preventScroll:true});dialog.scrollTop=0;
+      reset();form.hidden=true;success.hidden=false;confirmation.textContent=live?copy.success:copy.preview;if(dialog.open){confirmation.focus({preventScroll:true});dialog.scrollTop=0;}
     } catch (_) {announce(copy.error,true);if(dialog.open)status.scrollIntoView({block:'nearest'});}
     finally {clearTimeout(timer);pending=false;fields.forEach(el=>el.disabled=false);submit.disabled=false;submit.textContent=copy.send;form.removeAttribute('aria-busy');}
   });
-  message.addEventListener('input',()=>message.setCustomValidity(''));
 })();

@@ -1,0 +1,92 @@
+/* pages.css */
+/* Stage 08.5: home page composition, using existing foundation and components. */
+.home-hero__copy { --stack-gap: var(--space-20); align-items: flex-start; }
+.home-hero__eyebrow { color: var(--color-primary); }
+.home-hero__art { position: relative; display:flex; justify-content:center; align-items:flex-end; aspect-ratio:350 / 284; background:var(--color-surface-warm); border-radius:var(--radius-lg); overflow:hidden; }
+.home-hero__mascot { width:72.57%; height:auto; margin-block-end:5.71%; }
+.home-hero__sparkles { position:absolute; top:12px; left:14px; width:42px; height:auto; }
+.home-product__copy { align-items:flex-start; }
+.home-product__title { color:var(--color-primary); }
+.home-product__logo { width:84px; height:auto; }
+.home-product__facts { --stack-gap:var(--space-8); }
+.home-product__actions { flex-direction:column; align-items:flex-start; }
+.home-product__screens { display:flex; justify-content:center; align-items:center; gap:12px; aspect-ratio:350/374; padding:20px 12px; }
+.home-product__screen { width:min(148px,calc((100% - 12px)/2)); height:auto; border-radius:10px; box-shadow:0 3px 9px rgb(26 59 99 / .12); }
+.home-product__screen:first-child { transform:translateY(-6px); }
+.home-product__screen:last-child { transform:translateY(6px); }
+.home-principles .section-content { --stack-gap:var(--space-24); }
+.home-principles .grid-3 { gap:var(--space-16); }
+.home-story__art { display:none; }
+.home-support { padding-block:var(--space-32); }
+.home-support .button { align-self:flex-start; }
+/* The mobile label is longer in the approved frames. Only one link is visible and focusable at a time. */
+.home-product__actions .button--desktop { display:none; }
+@media (min-width:64rem) {
+ .home-hero__art { aspect-ratio:600 / 440; }
+ .home-hero__mascot { width:67.5%; margin-block-end:3.333%; }
+ .home-hero__sparkles { width:68px; top:24px; left:28px; }
+ .home-product__screens { grid-column:1; grid-row:1; aspect-ratio:600/486; gap:24px; padding:20px 24px; }
+ .home-product__copy { grid-column:2; grid-row:1; }
+ .home-product__screen { width:min(198px,calc((100% - 24px)/2)); border-radius:14px; }
+ .home-product__actions { flex-direction:row; align-items:center; }
+ .home-product__actions .button--mobile { display:none; }
+ .home-product__actions .button--desktop { display:inline-flex; }
+ .home-principles .grid-3 { gap:var(--space-24); }
+ .home-story__layout { grid-template-columns:minmax(0,420fr) minmax(0,732fr); }
+ .home-story__art { display:block; width:100%; max-width:420px; }
+ .home-story__copy { max-width:700px; }
+ .home-support { padding-block:var(--space-48); }
+}
+
+/* Stage 08.6: product page. Reuses shared components and existing image files. */
+.product-hero__copy,.product-install__copy { align-items:flex-start; }
+.product-hero__identity { display:flex; align-items:center; gap:var(--space-16); }
+.product-hero__logo { width:72px; height:auto; flex:none; }
+.product-hero__facts { --stack-gap:var(--space-8); }
+.product-hero__screens { background:var(--color-surface-blue); border-radius:var(--radius-lg); }
+.product-direction-grid { gap:var(--space-32) var(--grid-gap); }
+.product-direction { --stack-gap:var(--space-12); }
+.product-crop { background:var(--color-surface); aspect-ratio:350/252; }
+.product-crop__image { position:absolute; width:81.142857%; height:auto; top:0; left:50%; transform:translate(-50%,-20.5%); border-radius:16px; box-shadow:0 4px 12px rgb(26 59 99 / .12); }
+.product-crop--equations .product-crop__image { transform:translate(-50%,-18.3%); }
+.product-steps { list-style:none; padding:0; gap:var(--space-24) 18px; grid-template-columns:repeat(auto-fit,minmax(min(100%,max(9rem,calc((100% - 18px)/2))),1fr)); }
+.product-step { display:grid; grid-template-rows:auto 1fr auto; gap:var(--space-12); min-width:0; text-align:center; }
+.product-step__number { color:var(--color-primary); }
+.product-step__label { align-self:center; }
+.product-step__media { background:var(--color-surface-blue); padding:12px 6px; width:min(100%,282px); margin-inline:auto; aspect-ratio:166/359; max-height:529px; display:flex; align-items:center; justify-content:center; }
+.product-step__media--warm { background:var(--color-surface-warm); }
+.product-step__screen { width:min(100%,232px); height:auto; border-radius:10px; box-shadow:0 3px 9px rgb(26 59 99 / .12); }
+.product-language__visual { display:flex; flex-direction:column; align-items:center; gap:var(--space-16); min-width:0; }
+.product-language__mascot { width:176px; height:auto; }
+.product-language__screens { width:100%; display:flex; align-items:center; justify-content:center; aspect-ratio:350/370; gap:20px; padding:16px 15px; background:var(--color-surface-warm); }
+.product-language__screen { width:min(150px,calc((100% - 20px)/2)); height:auto; border-radius:10px; box-shadow:0 3px 9px rgb(26 59 99 / .12); }
+.product-faq .section-content { --stack-gap:var(--space-24); }
+.product-install__art { width:min(100%,180px); height:auto; }
+@media (min-width:64rem) {
+ .product-hero__screens { grid-column:auto; grid-row:auto; }
+ .product-crop { aspect-ratio:588/246; }
+ .product-crop__image { width:55.442177%; transform:translate(-50%,-21.3%); }
+ .product-crop--equations .product-crop__image { transform:translate(-50%,-18.3%); }
+ .product-steps { gap:var(--grid-gap); grid-template-columns:repeat(auto-fit,minmax(min(100%,max(9rem,calc((100% - 3 * var(--grid-gap))/4))),1fr)); }
+ .product-step__media { padding:12px; aspect-ratio:282/529; }
+ .product-step__screen { width:min(100%,232px); border-radius:14px; }
+ .product-language__visual { position:relative; overflow:hidden; border-radius:var(--radius-lg); background:var(--color-surface-warm); }
+ .product-language__screens { justify-content:flex-end; padding:16px 4.6667%; aspect-ratio:600/460; background:transparent; position:relative; z-index:1; }
+ .product-language__screen { width:min(198px,34%); border-radius:14px; }
+ .product-language__mascot { position:absolute; bottom:5px; left:-15.3333%; width:38.6667%; }
+ .product-install__layout { grid-template-columns:minmax(0,700fr) minmax(0,452fr); }
+ .product-install__art { width:min(100%,310px); }
+}
+
+/* Stage 08.8 — intermediate viewport media, keeping the 390/1440 references. */
+@media (min-width:48rem) and (max-width:63.999rem) {
+ .home-hero__art, .home-product__screens, .product-language__visual { width:min(100%,600px); justify-self:center; }
+ .home-hero__art { aspect-ratio:600/440; }
+ .home-hero__mascot { width:67.5%; margin-block-end:3.333%; }
+ .home-product__screens { aspect-ratio:600/486; gap:24px; padding:20px 24px; }
+ .home-product__screen { width:min(198px,calc((100% - 24px)/2)); }
+ .product-language__screens { aspect-ratio:600/460; }
+ .product-language__screen { width:min(198px,calc((100% - 20px)/2)); }
+ .product-step__media { aspect-ratio:282/529; padding:12px; }
+}
+

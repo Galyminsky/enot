@@ -1,0 +1,33 @@
+/* layout.css */
+/* Full-bleed sections with a centered, bounded inner container. */
+.container { inline-size: min(100% - 2 * var(--page-gutter), var(--container-width)); margin-inline: auto; }
+.section { padding-block: var(--section-space); }
+.section--hero { padding-block: var(--hero-space) var(--section-space); }
+.section--cta { padding-block: var(--hero-space); }
+@media (min-width:64rem) { .section--hero { padding-block:72px 80px; } .section--cta { padding-block:64px; } }
+.section--subtle { background: var(--color-surface); }
+.section--blue { background: var(--color-surface-blue); }
+.section--warm { background: var(--color-surface-warm); }
+.section--primary { background: var(--color-primary); color: var(--color-background); }
+.stack { display: flex; flex-direction: column; gap: var(--stack-gap, var(--space-16)); min-inline-size: 0; }
+.section-content { --stack-gap: var(--section-gap); }
+.section-groups { --stack-gap: var(--group-space); }
+.split { display: grid; grid-template-columns: minmax(0,1fr); gap: var(--split-gap); align-items: center; }
+.split > *, .grid > *, .grid-2 > *, .grid-3 > *, .grid-4 > * { min-inline-size: 0; }
+.grid { display: grid; grid-template-columns: repeat(var(--grid-columns), minmax(0,1fr)); gap: var(--grid-gap); }
+.grid-2,.grid-3,.grid-4 { display: grid; gap: var(--grid-gap); grid-template-columns: minmax(0,1fr); }
+.grid-4 { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.centered { margin-inline: auto; }
+.text-center { text-align: center; }
+.faq-width { inline-size: min(100%,900px); margin-inline: auto; }
+.media-frame { min-inline-size: 0; border-radius: var(--radius-lg); }
+.media-frame--crop { position: relative; overflow: hidden; }
+@media (min-width: 48rem) { .grid-2 { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (min-width: 64rem) {
+  .split { grid-template-columns: minmax(0,46fr) minmax(0,50fr); }
+  .split--equal { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .split--art-left { grid-template-columns: minmax(0,50fr) minmax(0,46fr); }
+  .grid-3 { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .grid-4 { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+
