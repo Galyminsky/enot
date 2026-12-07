@@ -35,3 +35,49 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Offline browser smoke tests
         run: python tools/browser_smoke.py
+
+  diagnostics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install test-only tools
+        run: |
+          python -m pip install playwright==1.65.3
+          python -m playwright install --with-deps chromium
+          npm install --prefix "$RUNNER_TEMP/enot-audit" --ignore-scripts --no-audit --no-fund axe-core@4.14.1 lighthouse@13.7.0
+      - name: Accessibility and Lighthouse diagnostics
+        env:
+          AXE_PATH: ${{ runner.temp }}/enot-audit/node_modules/axe-core/axe.min.js
+          AUDIT_DIR: ${{ runner.temp }}/enot-reports
+        run: |
+          mkdir -p "$AUDIT_DIR" "$RUNNER_TEMP/enot-web"
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/enot-web/enot"
+          python -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/enot-web" > "$RUNNER_TEMP/enot-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 10); do curl -fsS http://127.0.0.1:8765/enot/ >/dev/null && break; sleep 1; done
+          python tools/accessibility_audit.py
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          lh="$RUNNER_TEMP/enot-audit/node_modules/.bin/lighthouse"
+          for path in home schetenot zadachenot speakenot download; do
+            slug="$path/"
+            [ "$path" != home ] || slug=""
+            "$lh" "http://127.0.0.1:8765/enot/$slug" --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --only-categories=performance,accessibility,best-practices,seo --output=json --output-path="$AUDIT_DIR/lighthouse-$path.json" --quiet
+          done
+          python tools/lighthouse_summary.py
+      - name: Save diagnostic reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: enot-quality-diagnostics
+          path: ${{ runner.temp }}/enot-reports
+          retention-days: 7
