@@ -304,6 +304,14 @@ a:hover { text-decoration-thickness: .12em; }
 @media (max-width: 47.999rem) {
   .site-header--redesign .site-nav { justify-content: space-between; flex-wrap: wrap; }
 }
+/* Let the main header wrap before navigation can squeeze the logo. */
+.site-header--redesign:has(.nav-link--language) .header-inner { display: flex; }
+.site-header--redesign:has(.nav-link--language) .brand-lockup { flex-shrink: 0; margin-inline-end: auto; }
+.site-header--redesign:has(.nav-link--language) .site-nav { flex-basis: 100%; }
+@media (min-width: 48rem) {
+  .site-header--redesign:has(.nav-link--language) .site-nav { flex-basis: auto; order: 1; }
+  .site-header--redesign .nav-link--language { order: 2; }
+}
 .button--hero { font-size: 1.125rem; padding: 18px 30px; border-radius: 16px; }
 .site-footer--redesign { border: 0; padding-block: 40px 24px; }
 .site-footer--redesign .footer-inner { display: grid; grid-template-columns: minmax(0,1fr); gap: 24px; }
