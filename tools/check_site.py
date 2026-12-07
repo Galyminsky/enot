@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "https://galyminsky.github.io"
 BASE = ORIGIN + "/enot/"
+CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://api.web3forms.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'"
 errors = []
 warnings = []
 
@@ -103,6 +104,22 @@ def main():
         lang = expected_lang.get(rel.parts[0], "ru")
         if len(page.select("html", lang=lang)) != 1:
             fail(rel, f"expected html lang={lang}")
+        csp = page.select("meta", **{"http-equiv": "Content-Security-Policy"})
+        if len(csp) != 1 or csp[0].get("content") != CSP:
+            fail(rel, "missing or inconsistent CSP")
+        else:
+            pos = page.tags.index(("meta", csp[0]))
+            if any(t in ("script", "style", "link", "img", "iframe") for t, _ in page.tags[:pos]):
+                fail(rel, "CSP must precede resource loading")
+        for tag, attrs in page.tags:
+            if any(k == "style" or k.startswith("on") for k in attrs):
+                fail(rel, f"inline style or handler in {tag}")
+            if tag == "style" or (tag == "script" and
+                    attrs.get("type") != "application/ld+json" and
+                    not attrs.get("src", "").startswith("/enot/assets/js/support.js?")):
+                fail(rel, "unexpected executable script or inline stylesheet")
+            if tag == "a" and attrs.get("target") == "_blank" and "noopener" not in attrs.get("rel", "").split():
+                fail(rel, "new-tab link missing noopener")
         if len(page.select("h1")) != 1:
             fail(rel, "expected exactly one H1")
         duplicates = [k for k, n in Counter(page.ids).items() if n > 1]
@@ -122,12 +139,14 @@ def main():
                       for a in page.select("meta", name="robots"))
         if not noindex:
             indexable[page_url(path)] = page
-            for name in ("og:title", "og:description", "og:url", "og:image"):
+            for name in ("og:title", "og:description", "og:url", "og:image", "og:image:alt", "og:image:type"):
                 if not page.select("meta", property=name):
                     fail(rel, f"missing {name}")
-            for name in ("twitter:card", "twitter:title", "twitter:description", "twitter:image"):
+            for name in ("twitter:card", "twitter:title", "twitter:description", "twitter:image", "twitter:image:alt"):
                 if not page.select("meta", name=name):
                     fail(rel, f"missing {name}")
+            if page.select("meta", property="og:url") and page.select("meta", property="og:url")[0].get("content") != page_url(path):
+                fail(rel, "og:url differs from canonical")
             if not page.schemas:
                 fail(rel, "missing JSON-LD")
         elif path.name != "404.html" and not any(x in rel.parts for x in ("privacy", "terms")):
@@ -166,6 +185,8 @@ def main():
         alternates = {a.get("hreflang"): a.get("href")
                       for a in page.select("link", rel="alternate")}
         lang = page.select("html")[0].get("lang")
+        if url in indexable and (set(alternates) != {"ru", "kk", "x-default"} or alternates.get("x-default") != alternates.get("ru")):
+            fail(page.path.relative_to(ROOT), "unexpected marketing hreflang set or x-default")
         if alternates.get(lang) != url:
             fail(page.path.relative_to(ROOT), "missing self hreflang")
         for language, target in alternates.items():

@@ -56,6 +56,7 @@ def main():
         browser = p.chromium.launch()
         ctx = browser.new_context(service_workers="block")
         ctx.route("**/*", route_handler)
+        ctx.add_init_script("""window.__cspViolations = []; document.addEventListener("securitypolicyviolation", e => window.__cspViolations.push({directive:e.effectiveDirective, uri:e.blockedURI}));""")
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -70,6 +71,7 @@ def main():
                     layout.append(f"{width}px {url}")
                 expect(page.locator("#enot-support-dialog")).to_have_count(1)
                 expect(page.locator(".enot-support-fab")).to_be_visible()
+                assert page.evaluate("window.__cspViolations") == [], f"CSP violation on {url}"
         print(f"Checked {len(routes)} routes at 5 viewport widths.")
         assert not layout, "Horizontal overflow:\n" + "\n".join(layout)
         assert not missing, "Missing resources:\n" + "\n".join(sorted(set(missing)))
@@ -117,6 +119,13 @@ def main():
             page.keyboard.press("Escape")
             expect(dialog).to_be_hidden()
             print(f"Support success/error/validation/focus: {path or 'RU home'}")
+        assert page.evaluate("window.__cspViolations") == [], "Legitimate form request blocked by CSP"
+        # Deliberately attempt an inline script and external connection; both must be blocked.
+        page.goto(BASE, wait_until="load")
+        page.evaluate("""() => { const s=document.createElement('script'); s.textContent='window.__unexpectedScript = true'; document.body.appendChild(s); fetch('https://example.invalid/enot-csp-test').catch(()=>{}); }""")
+        page.wait_for_function("window.__cspViolations.some(v=>v.directive==='script-src-elem') && window.__cspViolations.some(v=>v.directive==='connect-src')")
+        assert page.evaluate("window.__unexpectedScript !== true")
+        print("CSP: blocked inline script and unauthorized network destination; permitted local assets and mocked form.")
         assert len(submitted) == 6, f"Unexpected number of mock submissions: {len(submitted)}"
         assert all(item["message"] == "Offline regression test" for item in submitted)
         ctx.close()
