@@ -12,6 +12,8 @@ for path in sorted(out.glob("lighthouse-*.json")):
     metrics = {k:audits.get(k,{}).get("displayValue")
                for k in ("largest-contentful-paint","cumulative-layout-shift","total-blocking-time","first-contentful-paint")}
     print(f"LH {path.stem}: {scores} {metrics}")
+    if audits.get("robots-txt",{}).get("score") != 1:
+        print("  robots diagnostic:", {k:audits.get("robots-txt",{}).get(k) for k in ("score","explanation","errorMessage","displayValue")})
     for key,v in audits.items():
         if v.get("scoreDisplayMode") in ("numeric","binary") and v.get("score") is not None and v["score"] < .9:
             print(f"  {key}: {v.get('displayValue') or v.get('title')}")
