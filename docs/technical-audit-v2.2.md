@@ -31,3 +31,25 @@ GitHub Release schetenot-v2.6 lists schetenot-2.6.apk, 24,852,572 bytes, SHA-256
 
 ## Release gates
 Run static validation, JavaScript syntax and browser smoke tests. Confirm accessibility and layout at mobile/tablet/desktop sizes; verify live headers, Lighthouse, Search Console, Web3Forms settings, legal data-processing obligations, APK binary signature/version and external links. The draft PR is not deployment approval.
+
+
+## Approved follow-up scope — 2026-12-07
+
+The owner approved extending the existing v2.2 stabilization cycle after reviewing an independent external audit. Implementation of these additional items is not yet approved for publication.
+
+| Stage | Task | Priority |
+|---|---|---|
+| 11 | Protect main; verify required checks and compatibility with automated updates | P1 |
+| 12 | Evaluate and test a restrictive meta CSP and feasible security controls on GitHub Pages | P1 |
+| 13 | Review Web3Forms account-level anti-spam settings and privacy-compatible free options | P1 |
+| 14 | Publish the verified APK signing certificate SHA-256 fingerprint separately from the file hash | P1 |
+| 15 | Substantiate pedagogical review with verified scope, role and date; obtain consent before naming the reviewer | P1 |
+| 16 | Version legal documents and add verified effective/update dates | P1 |
+| 17 | Research RU/KK search demand and semantics | P2 |
+| 18 | Improve concrete, factual product and homepage copy without redesign | P2 |
+| 19 | Investigate homepage LCP and optimize only on evidence | P2 |
+| 20 | Final static, browser, accessibility, security and performance regression checks | P1 |
+
+Decisions: keep the existing URLs, GitHub Pages, approved design, working feedback form, APK distribution and indexable product pages with explicit pre-release status. No new domain, analytics provider, CAPTCHA or paid service without separate justification and approval. Do not claim features, reviews, app availability or search volumes without evidence. No merge to main before acceptance. For each item: identify root cause, compare alternatives, challenge assumptions, choose the smallest justified fix, implement and verify.
+
+Latest confirmed baseline before these follow-up tasks: CI passed all three jobs, axe-core 52 states with zero detected violations. Mobile lab Lighthouse Performance: home 91, download 97, three product pages 100; Accessibility, Best Practices, SEO all 100 across the five tested pages. Home LCP 3.2 s, download 2.6 s. Main is reported unprotected; no rulesets returned, detailed protection endpoint denied by integration. Root robots.txt is available and points to the correct sitemap. APK signature and SHA-256 verified; internal Android version remains 2.5 (8). PR #5 stays draft.
