@@ -1,0 +1,85 @@
+/* tokens.css */
+/* ENOT Web / Figma foundations v1.0 */
+:root {
+  color-scheme: light;
+  --color-primary: #0755b8;
+  --color-accent: #ff7d00;
+  --color-accent-text: var(--color-primary); /* Readable functional text; bright orange is a brand accent. */
+  --color-background: #fff;
+  --color-surface: #f7f9fc;
+  --color-surface-blue: #e8f2ff;
+  --color-surface-warm: #fff2dc;
+  --color-text: #292522;
+  --color-text-secondary: #716c68;
+  --color-border: #e6eaf0;
+  --color-primary-hover: #06479b;
+  --color-primary-pressed: #043779;
+  --font-family: 'Nunito', Arial, sans-serif;
+  --font-regular: 400;
+  --font-bold: 700;
+  --container-width: 1200px;
+  --page-gutter: 20px;
+  --grid-columns: 4;
+  --grid-gap: 1rem;
+  --space-4: .25rem;
+  --space-8: .5rem;
+  --space-12: .75rem;
+  --space-16: 1rem;
+  --space-20: 1.25rem;
+  --space-24: 1.5rem;
+  --space-32: 2rem;
+  --space-40: 2.5rem;
+  --space-48: 3rem;
+  --space-56: 3.5rem;
+  --space-64: 4rem;
+  --space-72: 4.5rem;
+  --space-96: 6rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.5rem;
+  --section-space: var(--space-40);
+  --hero-space: var(--space-32);
+  --group-space: var(--space-48);
+  --section-gap: var(--space-24);
+  --split-gap: var(--space-24);
+  --control-min: 3rem;
+  --display-size: 2.25rem;
+  --display-line: 1.15;
+  --heading-size: 1.75rem;
+  --heading-line: 1.2;
+  --feature-heading-size: 1.875rem;
+  --feature-body-size: 1.125rem;
+  --body-size: 1rem;
+  --body-line: 1.45;
+  --title-size: 1.375rem;
+  --title-compact-size: 1.25rem;
+  --label-size: 1rem;
+  --label-emphasis-size: 1.0625rem;
+  --caption-size: .875rem;
+  --brand-descriptor-size: .75rem;
+  --marker-size: 1.75rem;
+  --faq-indicator-size: 1.25rem;
+}
+@media (min-width: 48rem) {
+  :root { --page-gutter: 32px; --grid-columns: 8; --grid-gap: var(--space-24); --section-space: var(--space-56); --hero-space: var(--space-48); --display-size: 2.75rem; --heading-size: 2.125rem; --split-gap: var(--space-32); }
+}
+@media (min-width: 64rem) {
+  :root {
+    --page-gutter: 40px;
+    --grid-columns: 12;
+    --grid-gap: var(--space-24);
+    --section-space: var(--space-72);
+    --hero-space: var(--space-72);
+    --group-space: var(--space-64);
+    --section-gap: var(--space-32);
+    --split-gap: var(--space-48);
+    --display-size: 3.25rem;
+    --display-line: 1.1;
+    --heading-size: 2.25rem;
+    --feature-heading-size: 2.625rem;
+    --feature-body-size: 1.3125rem;
+    --body-size: 1.125rem;
+    --body-line: 1.5;
+    --label-emphasis-size: 1.125rem;
+  }
+}
+

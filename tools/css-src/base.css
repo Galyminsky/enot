@@ -1,0 +1,65 @@
+/* base.css */
+/* Local variable font. Install using tools/prepare-font.py before release. */
+@font-face {
+  font-family: 'Nunito';
+  src: url('../fonts/nunito-variable.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { font-size: 100%; scroll-padding-block-start: var(--space-24); }
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--body-size);
+  line-height: var(--body-line);
+  font-weight: var(--font-regular);
+}
+:where(h1,h2,h3,h4,p,ul,ol,figure) { margin: 0; }
+:where(h1,h2,h3,h4,p,a,summary,li) { overflow-wrap: anywhere; }
+:where(h1,h2,h3,h4) { font-weight: var(--font-bold); }
+h1,.type-display { font-size: var(--display-size); line-height: var(--display-line); font-weight: var(--font-bold); }
+h2,.type-heading { font-size: var(--heading-size); line-height: var(--heading-line); font-weight: var(--font-bold); }
+h3,.type-title { font-size: var(--title-size); line-height: 1.25; font-weight: var(--font-bold); }
+.type-feature-heading { font-size: var(--feature-heading-size); line-height: 1.2; font-weight: var(--font-bold); }
+.type-body { font-size: var(--body-size); line-height: var(--body-line); font-weight: var(--font-regular); }
+.type-body-mobile { font-size: 1rem; line-height: 1.45; font-weight: var(--font-regular); }
+.type-feature-body { font-size: var(--feature-body-size); line-height: 1.45; font-weight: var(--font-regular); }
+.type-title-compact { font-size: var(--title-compact-size); line-height: 1.2; font-weight: var(--font-bold); }
+.type-label { font-size: var(--label-size); line-height: 1.25; font-weight: var(--font-bold); }
+.type-label-emphasis { font-size: var(--label-emphasis-size); line-height: 1.35; font-weight: var(--font-bold); }
+.type-caption { font-size: var(--caption-size); line-height: 1.35; font-weight: var(--font-regular); }
+.type-brand-descriptor { font-size: var(--brand-descriptor-size); line-height: 1.166667; font-weight: var(--font-bold); }
+.type-marker { font-size: var(--marker-size); line-height: 1.214286; font-weight: var(--font-bold); }
+.type-faq-indicator { font-size: var(--faq-indicator-size); line-height: 1.25; font-weight: var(--font-bold); }
+.text-secondary { color: var(--color-text-secondary); }
+:where(img,svg,video) { display: block; max-inline-size: 100%; block-size: auto; }
+:where(button,input,textarea,select) { font: inherit; }
+:where(button,summary) { cursor: pointer; }
+a { color: var(--color-primary); text-underline-offset: .15em; }
+a:hover { text-decoration-thickness: .12em; }
+:where(a,button,input,textarea,select,summary):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 4px; }
+.on-primary :focus-visible { outline-color: var(--color-background); }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.skip-link { position: absolute; z-index: 10; inset-block-start: var(--space-8); inset-inline-start: var(--space-8); padding: var(--space-12); background: var(--color-background); color: var(--color-primary); transform: translateY(-200%); }
+.skip-link:focus { transform: none; }
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+/* Preserve original brand colors, including inline names in running text. */
+.brand-blue { color: var(--color-primary); }
+.brand-orange { color: var(--color-accent); }
+.brand-name { display: inline; }
+.brand-triplet { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .35em; row-gap: .25em; color: var(--color-primary); }
+.brand-triplet > .triplet-item:nth-of-type(2) { color: var(--color-accent-text); }
+.brand-triplet--inverse { color: var(--color-accent-text); }
+.brand-triplet--inverse > .triplet-item:nth-of-type(2) { color: var(--color-primary); }
+/* Separators are pseudo-elements: only actual items participate in nth-of-type. */
+.brand-triplet > .triplet-item + .triplet-item::before { content: '·'; display: inline-block; margin-inline-end: .35em; color: var(--color-primary); }
+@media (forced-colors: active) { .brand-blue,.brand-orange,.brand-triplet,.brand-triplet > .triplet-item { color: CanvasText; } }
+
+/* 08.9: fragment destinations receive focus without entering the Tab sequence. */
+:where(main,section,h2)[tabindex="-1"]:focus-visible { outline:2px solid var(--color-primary); outline-offset:-2px; }
+

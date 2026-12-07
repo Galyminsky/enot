@@ -14,6 +14,6 @@ The published HTML is static. No runtime build framework is required.
 - After changing a master form or support CSS/JS, run `python tools/sync_support.py --write` to synchronize the form and content-hashed support asset URLs; app-specific defaults are preserved.
 - Run `python tools/check_site.py` to validate local links/assets, metadata, sitemap, language reciprocity, JSON-LD, IDs and cache-version consistency.
 - Run `node --check assets/js/support.js` to validate JS syntax.
-- The CSS modules mentioned in the historical generated CSS header are not present in this repository. Until the original build inputs are restored, keep existing cascade order and verify changes visually. Do not blindly remove selectors.
+- The six CSS source modules have been reconstructed from the published CSS in `tools/css-src/`, in the original cascade order (the final legal module includes the historical late overrides). `python tools/build-css.py` verifies byte-for-byte reproduction; `--write` builds and updates versioned references. Keep `v2.css` and `support.css` scoped separately; do not blindly delete selectors.
 - Never commit secret credentials. The Web3Forms public form ID is not a server secret. Do not test using real personal data or send test mail without permission.
 - A release must be reviewed before merging to main. Verify external links, actual APK signature/version, live HTTP headers and browser performance separately.
