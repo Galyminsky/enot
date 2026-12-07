@@ -17,3 +17,5 @@ The published HTML is static. No runtime build framework is required.
 - The six CSS source modules have been reconstructed from the published CSS in `tools/css-src/`, in the original cascade order (the final legal module includes the historical late overrides). `python tools/build-css.py` verifies byte-for-byte reproduction; `--write` builds and updates versioned references. Keep `v2.css` and `support.css` scoped separately; do not blindly delete selectors.
 - Never commit secret credentials. The Web3Forms public form ID is not a server secret. Do not test using real personal data or send test mail without permission.
 - A release must be reviewed before merging to main. Verify external links, actual APK signature/version, live HTTP headers and browser performance separately.
+
+- Responsive image variants: `python -m pip install Pillow==13.0.0`, then `python tools/prepare_images.py --write` when updating originals. Regenerate the image manifest intentionally; `python tools/check_images.py` checks committed bytes. Keep full-resolution originals for high-DPI displays.

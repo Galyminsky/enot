@@ -27,6 +27,7 @@ jobs:
         run: |
           python tools/build-css.py
           python tools/check_site.py
+          python tools/check_images.py
           python tools/sync_support.py
           node --check assets/js/support.js
       - name: Install test browser
