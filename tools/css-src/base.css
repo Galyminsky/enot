@@ -50,7 +50,8 @@ a:hover { text-decoration-thickness: .12em; }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 /* Preserve original brand colors, including inline names in running text. */
 .brand-blue { color: var(--color-primary); }
-.brand-orange { color: var(--color-accent); }
+.brand-orange { color: var(--color-brand-text); }
+:where(h1,h2,h3) .brand-orange, :where(.brand-lockup__name).brand-orange { color: var(--color-brand-display); }
 .brand-name { display: inline; }
 .brand-triplet { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .35em; row-gap: .25em; color: var(--color-primary); }
 .brand-triplet > .triplet-item:nth-of-type(2) { color: var(--color-accent-text); }
