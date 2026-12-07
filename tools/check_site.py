@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""Read-only release checks for the static /enot/ site; no external requests."""
+from collections import Counter, defaultdict
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urljoin, urlsplit, unquote
+import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+ORIGIN = "https://galyminsky.github.io"
+BASE = ORIGIN + "/enot/"
+errors = []
+warnings = []
+
+def fail(path, message):
+    errors.append(f"{path}: {message}")
+
+class Page(HTMLParser):
+    def __init__(self, path):
+        super().__init__(convert_charrefs=True)
+        self.path = path
+        self.tags = []
+        self.ids = []
+        self.title = ""
+        self.in_title = False
+        self.json_buffer = None
+        self.schemas = []
+        self.feed(path.read_text(encoding="utf-8"))
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        self.tags.append((tag, a))
+        if a.get("id"):
+            self.ids.append(a["id"])
+        if tag == "title":
+            self.in_title = True
+        if tag == "script" and a.get("type") == "application/ld+json":
+            self.json_buffer = ""
+
+    def handle_data(self, data):
+        if self.in_title:
+            self.title += data
+        if self.json_buffer is not None:
+            self.json_buffer += data
+
+    def handle_endtag(self, tag):
+        if tag == "title":
+            self.in_title = False
+        if tag == "script" and self.json_buffer is not None:
+            try:
+                self.schemas.append(json.loads(self.json_buffer))
+            except ValueError as e:
+                fail(self.path.relative_to(ROOT), f"invalid JSON-LD: {e}")
+            self.json_buffer = None
+
+    def select(self, tag, **attrs):
+        return [a for t, a in self.tags if t == tag and
+                all(a.get(k) == v for k, v in attrs.items())]
+
+def page_url(path):
+    return BASE + path.relative_to(ROOT).as_posix().removesuffix("index.html")
+
+def local_target(ref, source_url):
+    if not ref:
+        return None
+    u = urlsplit(urljoin(source_url, ref))
+    if u.scheme not in ("http", "https") or u.netloc != "galyminsky.github.io":
+        return None
+    if not u.path.startswith("/enot/"):
+        return None
+    rel = unquote(u.path[len("/enot/"):])
+    target = (ROOT / rel).resolve()
+    if not target.is_relative_to(ROOT):
+        return None
+    if target.is_dir() or u.path.endswith("/"):
+        target = target / "index.html"
+    return target, unquote(u.fragment)
+
+def verify_ref(path, ref, source_url, pages):
+    result = local_target(ref, source_url)
+    if result is None:
+        return
+    target, fragment = result
+    if not target.is_file():
+        fail(path.relative_to(ROOT), f"missing local target: {ref}")
+    elif fragment and target in pages and fragment not in pages[target].ids:
+        fail(path.relative_to(ROOT), f"missing anchor: {ref}")
+
+def main():
+    paths = sorted(ROOT.rglob("index.html")) + [ROOT / "404.html"]
+    paths = [p for p in paths if ".git" not in p.parts and "node_modules" not in p.parts]
+    pages = {p.resolve(): Page(p.resolve()) for p in paths}
+    canonical_pages = {}
+    indexable = {}
+    versions = defaultdict(set)
+    expected_lang = {"kk": "kk", "en": "en"}
+    for path, page in pages.items():
+        rel = path.relative_to(ROOT)
+        lang = expected_lang.get(rel.parts[0], "ru")
+        if len(page.select("html", lang=lang)) != 1:
+            fail(rel, f"expected html lang={lang}")
+        if len(page.select("h1")) != 1:
+            fail(rel, "expected exactly one H1")
+        duplicates = [k for k, n in Counter(page.ids).items() if n > 1]
+        if duplicates:
+            fail(rel, f"duplicate ids: {duplicates}")
+        if not page.title.strip():
+            fail(rel, "missing title")
+        if not page.select("meta", name="description"):
+            fail(rel, "missing description")
+        canonical = page.select("link", rel="canonical")
+        if path.name != "404.html":
+            if len(canonical) != 1 or canonical[0].get("href") != page_url(path):
+                fail(rel, "canonical is not the page URL")
+            else:
+                canonical_pages[page_url(path)] = page
+        noindex = any("noindex" in a.get("content", "").lower()
+                      for a in page.select("meta", name="robots"))
+        if not noindex:
+            indexable[page_url(path)] = page
+            for name in ("og:title", "og:description", "og:url", "og:image"):
+                if not page.select("meta", property=name):
+                    fail(rel, f"missing {name}")
+            for name in ("twitter:card", "twitter:title", "twitter:description", "twitter:image"):
+                if not page.select("meta", name=name):
+                    fail(rel, f"missing {name}")
+            if not page.schemas:
+                fail(rel, "missing JSON-LD")
+        elif path.name != "404.html" and not any(x in rel.parts for x in ("privacy", "terms")):
+            warnings.append(f"{rel}: unexpected noindex")
+        if path.name == "404.html" and not noindex:
+            fail(rel, "404 must have noindex")
+        if page.ids.count("enot-support-dialog") != 1 or page.ids.count("enot-support-form") != 1:
+            fail(rel, "missing or duplicate support dialog/form")
+        for tag, a in page.tags:
+            for key in ("href", "src", "poster"):
+                if a.get(key):
+                    verify_ref(path, a[key], page_url(path), pages)
+            if a.get("srcset"):
+                for candidate in a["srcset"].split(","):
+                    if candidate.strip():
+                        verify_ref(path, candidate.strip().split()[0], page_url(path), pages)
+            if tag == "img" and "alt" not in a:
+                fail(rel, "image without alt attribute")
+            if tag == "meta" and (a.get("property") in ("og:image", "og:url") or
+                                  a.get("name") == "twitter:image"):
+                verify_ref(path, a.get("content", ""), page_url(path), pages)
+            for ref in (a.get("href", ""), a.get("src", "")):
+                m = re.search(r"/?(support\.(?:css|js))\?v=([^&]+)", ref)
+                if m:
+                    versions[m[1]].add(m[2])
+        for resource in ("support.css", "support.js"):
+            if not any(resource + "?v=" in (a.get("href", "") + a.get("src", ""))
+                       for _, a in page.tags):
+                fail(rel, f"missing versioned {resource}")
+
+    for name in ("support.css", "support.js"):
+        if len(versions[name]) != 1:
+            fail(name, f"inconsistent versions: {sorted(versions[name])}")
+
+    for url, page in canonical_pages.items():
+        alternates = {a.get("hreflang"): a.get("href")
+                      for a in page.select("link", rel="alternate")}
+        lang = page.select("html")[0].get("lang")
+        if alternates.get(lang) != url:
+            fail(page.path.relative_to(ROOT), "missing self hreflang")
+        for language, target in alternates.items():
+            if target not in canonical_pages:
+                fail(page.path.relative_to(ROOT), f"hreflang target missing: {target}")
+                continue
+            reciprocal = {a.get("hreflang"): a.get("href")
+                          for a in canonical_pages[target].select("link", rel="alternate")}
+            if language != "x-default" and reciprocal.get(lang) != url:
+                fail(page.path.relative_to(ROOT), f"nonreciprocal hreflang: {target}")
+
+    ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    entries = [e.text for e in ET.parse(ROOT / "sitemap.xml").findall("s:url/s:loc", ns)]
+    if len(entries) != len(set(entries)) or set(entries) != set(indexable):
+        fail("sitemap.xml", f"mismatch: missing={sorted(set(indexable)-set(entries))}; extra={sorted(set(entries)-set(indexable))}")
+    for field in ("title", "description"):
+        values = []
+        for page in indexable.values():
+            values.append(page.title if field == "title" else page.select("meta", name="description")[0].get("content", ""))
+        if len(values) != len(set(values)):
+            fail("SEO", f"duplicate {field} on indexable pages")
+
+    for css in (ROOT / "assets/css").glob("*.css"):
+        for m in re.finditer(r"url\(\s*(['\"]?)(.*?)\1\s*\)", css.read_text(encoding="utf-8")):
+            ref = m[2]
+            if not ref.startswith("data:"):
+                verify_ref(css, ref, BASE + css.relative_to(ROOT).as_posix(), pages)
+    for warning in warnings:
+        print("WARNING:", warning)
+    for error in errors:
+        print("ERROR:", error)
+    print(f"{len(pages)} pages, {len(indexable)} indexable, {len(errors)} errors, {len(warnings)} warnings.")
+    return bool(errors)
+
+if __name__ == "__main__":
+    sys.exit(main())
