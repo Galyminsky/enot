@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Reproduce the existing CSS cascade exactly; --write is explicit."""
-from hashlib import sha256
 from pathlib import Path
 import argparse
-import re
 import sys
+from cache_versions import update_versions
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tools/css-src"
@@ -21,15 +20,8 @@ def main():
         print("CSS build: " + ("out of date" if changed else "byte-for-byte match"))
         return changed
     OUTPUT.write_bytes(result)
-    digest = sha256(result).hexdigest()[:12]
-    for path in sorted(ROOT.rglob("index.html")) + [ROOT / "404.html"]:
-        if ".git" in path.parts or "node_modules" in path.parts:
-            continue
-        text = path.read_text(encoding="utf-8")
-        updated = re.sub(r"site\.css\?v=[\w.-]+", "site.css?v=" + digest, text)
-        if text != updated:
-            path.write_text(updated, encoding="utf-8")
-    print("Built site.css; version " + digest)
+    update_versions(("site.css",), write=True)
+    print("Built site.css")
     return False
 
 if __name__ == "__main__":

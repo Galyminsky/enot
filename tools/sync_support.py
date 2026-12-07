@@ -5,10 +5,10 @@ No runtime templates or dependencies. Use --write explicitly; default is read-on
 Keep per-page app selection and update asset version hashes in the generated HTML.
 """
 import argparse
-from hashlib import sha256
 from pathlib import Path
 import re
 import sys
+from cache_versions import update_versions
 
 ROOT = Path(__file__).resolve().parents[1]
 MASTERS = {"ru": "index.html", "kk": "kk/index.html", "en": "en/privacy/index.html"}
@@ -25,9 +25,6 @@ def main():
         if not found:
             raise ValueError(f"Missing support fragment in {name}")
         masters[lang] = found.group()
-    hashes = {f: sha256((ROOT / path).read_bytes()).hexdigest()[:12]
-              for f, path in (("support.css", "assets/css/support.css"),
-                              ("support.js", "assets/js/support.js"))}
     dirty = []
     for path in sorted(ROOT.rglob("index.html")) + [ROOT / "404.html"]:
         if ".git" in path.parts or "node_modules" in path.parts:
@@ -43,13 +40,12 @@ def main():
             raise ValueError(f"Missing default app in {path}")
         desired = APP.sub(lambda _: app.group(), masters[language], count=1)
         result = source[:current.start()] + desired + source[current.end():]
-        if args.write:
-            for name, digest in hashes.items():
-                result = re.sub(re.escape(name) + r"\?v=[\w.-]+", name + "?v=" + digest, result)
         if result != source:
             dirty.append(str(path.relative_to(ROOT)))
             if args.write:
                 path.write_text(result, encoding="utf-8")
+    if args.write:
+        update_versions(("support.css","support.js"), write=True)
     print(("Updated" if args.write else "Different support fragments") + ": " + str(dirty))
     return bool(dirty) and not args.write
 

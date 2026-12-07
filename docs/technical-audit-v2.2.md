@@ -71,3 +71,6 @@ Latest confirmed baseline before these follow-up tasks: CI passed all three jobs
 - Added expanded offline form tests, diagnostic CSS coverage and local release preflight. No automatic CSS deletion without evidence. A responsive hero preload is being compared experimentally, not included in production HTML without justified results.
 - First post-CSP local Lighthouse run reported SEO 92 due to robots.txt fetch/audit; production root robots was independently verified. The lab root is now seeded with the previously verified directives to reproduce the hosting environment. Do not weaken policy merely for a synthetic score.
 - P0 items, branch administration, educator page, legal wording, APK rebuild and publishing script changes remain deferred. Main unchanged.
+
+### CSS coverage and cleanup
+Chromium observed rule-range coverage: site.css 86.0%, support.css 89.9%, v2.css 90.7% (character-range fraction, not proof of unused CSS). Removed only the obsolete mobile disclosure navigation, desktop-only legacy nav link and old footer-brand rule: 1,377 characters. No references to these classes in the 23 pages or runtime JS; generic design-system utilities retained. Generated CSS and source module kept in lockstep. Centralized four runtime asset cache IDs and added content-version validation to the local preflight.

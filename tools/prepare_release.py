@@ -16,6 +16,7 @@ def main():
     flag=["--write"] if args.write else []
     run("tools/build-css.py",*flag)
     run("tools/sync_support.py",*flag)
+    run("tools/cache_versions.py",*flag)
     run("tools/check_site.py")
     run("tools/check_images.py")
     print("Local release preparation passed. No push, merge or deployment performed.")

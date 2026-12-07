@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Validate or synchronize cache versions with Git blob IDs, for all runtime CSS/JS.
+SHA-1 here is a non-security cache identifier, not a signature or integrity check.
+"""
+from hashlib import sha1
+from pathlib import Path
+import argparse
+import re
+import sys
+
+ROOT=Path(__file__).resolve().parents[1]
+ASSETS={"site.css":"assets/css/site.css","v2.css":"assets/css/v2.css",
+        "support.css":"assets/css/support.css","support.js":"assets/js/support.js"}
+
+def digest(path):
+    data=path.read_bytes()
+    return sha1(b"blob "+str(len(data)).encode("ascii")+b"\0"+data,usedforsecurity=False).hexdigest()[:12]
+
+def update_versions(names=None, write=False):
+    chosen=ASSETS if names is None else {k:ASSETS[k] for k in names}
+    versions={name:digest(ROOT/rel) for name,rel in chosen.items()}
+    dirty=[]
+    for path in sorted(ROOT.rglob("index.html"))+[ROOT/"404.html"]:
+        if ".git" in path.parts or "node_modules" in path.parts:
+            continue
+        source=path.read_text(encoding="utf-8")
+        updated=source
+        for name,version in versions.items():
+            updated=re.sub(re.escape(name)+r"\?v=[\w.-]+",name+"?v="+version,updated)
+        if updated!=source:
+            dirty.append(str(path.relative_to(ROOT)))
+            if write:
+                path.write_text(updated,encoding="utf-8")
+    print(f"Asset cache versions: {'updated' if write else 'mismatch'} {dirty}")
+    return bool(dirty) and not write
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--write",action="store_true")
+    args=parser.parse_args()
+    sys.exit(update_versions(write=args.write))

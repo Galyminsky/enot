@@ -22,3 +22,5 @@ The published HTML is static. No runtime build framework is required.
 
 - One-command local preflight: `python tools/prepare_release.py` (read-only). Use `--write` to regenerate CSS/form and update their cache references, followed by static QA. No automatic push/deployment. Existing Windows publishing script is maintained outside this repository; integration still needs verification before release.
 - Browser smoke now tests malformed/error API responses, retries, duplicate submissions, pending dialog closure, timeout, keyboard navigation and actual CSP enforcement without sending mail. CSS coverage is diagnostic and does not authorize automatic deletion.
+
+- Runtime CSS/JS cache URLs are now checked against actual Git blob IDs by `tools/cache_versions.py`. The release preflight `--write` updates all four assets consistently; normal preflight rejects stale versions. These IDs are only cache identifiers, not security hashes.
