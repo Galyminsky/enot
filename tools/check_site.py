@@ -13,6 +13,10 @@ ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "https://galyminsky.github.io"
 BASE = ORIGIN + "/enot/"
 CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://api.web3forms.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'"
+ANALYTICS_CSP = "default-src 'none'; script-src 'self' https://gc.zgo.at/count.v5.js; style-src 'self'; img-src 'self' data: https://galyaminsky.goatcounter.com/count; font-src 'self'; connect-src https://api.web3forms.com https://galyaminsky.goatcounter.com/count; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'"
+ANALYTICS_SRC = "https://gc.zgo.at/count.v5.js"
+ANALYTICS_ENDPOINT = "https://galyaminsky.goatcounter.com/count"
+ANALYTICS_SRI = "sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"
 errors = []
 warnings = []
 
@@ -105,7 +109,18 @@ def main():
         if len(page.select("html", lang=lang)) != 1:
             fail(rel, f"expected html lang={lang}")
         csp = page.select("meta", **{"http-equiv": "Content-Security-Policy"})
-        if len(csp) != 1 or csp[0].get("content") != CSP:
+        tracked = path.name == "index.html" and not any(part in ("privacy", "terms") for part in rel.parts)
+        expected_csp = ANALYTICS_CSP if tracked else CSP
+        analytics = page.select("script", src=ANALYTICS_SRC)
+        if tracked:
+            if (len(analytics) != 1 or analytics[0].get("integrity") != ANALYTICS_SRI or
+                    analytics[0].get("crossorigin") != "anonymous" or
+                    analytics[0].get("data-goatcounter") != ANALYTICS_ENDPOINT or
+                    "defer" not in analytics[0]):
+                fail(rel, "missing or invalid pinned GoatCounter script")
+        elif analytics:
+            fail(rel, "analytics must be absent from legal and 404 pages")
+        if len(csp) != 1 or csp[0].get("content") != expected_csp:
             fail(rel, "missing or inconsistent CSP")
         else:
             pos = page.tags.index(("meta", csp[0]))
@@ -116,7 +131,8 @@ def main():
                 fail(rel, f"inline style or handler in {tag}")
             if tag == "style" or (tag == "script" and
                     attrs.get("type") != "application/ld+json" and
-                    not attrs.get("src", "").startswith("/enot/assets/js/support.js?")):
+                    not attrs.get("src", "").startswith("/enot/assets/js/support.js?") and
+                    attrs.get("src") != ANALYTICS_SRC):
                 fail(rel, "unexpected executable script or inline stylesheet")
             if tag == "a" and attrs.get("target") == "_blank" and "noopener" not in attrs.get("rel", "").split():
                 fail(rel, "new-tab link missing noopener")
