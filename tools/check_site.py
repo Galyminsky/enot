@@ -95,6 +95,33 @@ def verify_ref(path, ref, source_url, pages):
     elif fragment and target in pages and fragment not in pages[target].ids:
         fail(path.relative_to(ROOT), f"missing anchor: {ref}")
 
+def verify_navigation(path, page, lang):
+    """Keep the teacher destination and feedback access consistent across layouts."""
+    rel = path.relative_to(ROOT)
+    target = "/enot/kk/teachers/" if lang == "kk" else "/enot/teachers/"
+    label = {"ru": "Педагоги", "kk": "Педагогтер", "en": "Teachers (RU)"}[lang]
+    source = path.read_text(encoding="utf-8")
+    for region in ("header", "footer"):
+        block = re.search(rf"<{region}\b[^>]*>.*?</{region}>", source, re.S)
+        if not block:
+            fail(rel, f"missing {region}")
+            continue
+        links = re.findall(r'<a\b([^>]*)>(.*?)</a>', block.group(), re.S)
+        teacher_links = [(attrs, text) for attrs, text in links
+                         if re.search(r'\bhref="' + re.escape(target) + r'"', attrs)]
+        if len(teacher_links) != 1 or teacher_links[0][1].strip() != label:
+            fail(rel, f"incorrect {region} teacher navigation")
+        elif ('aria-current="page"' in teacher_links[0][0]) != (page_url(path) == ORIGIN + target):
+            fail(rel, f"incorrect {region} teacher current-page state")
+        if any(re.search(r'\bhref="[^"]*#support"', attrs) for attrs, _ in links):
+            fail(rel, f"obsolete support navigation in {region}")
+    feedback = [a for a in page.select("a") if
+                "enot-support-fab" in a.get("class", "").split() and
+                "data-enot-support-open" in a and a.get("href", "").startswith("mailto:")]
+    if len(feedback) != 1:
+        fail(rel, "missing or duplicate feedback trigger with email fallback")
+
+
 def main():
     paths = sorted(ROOT.rglob("index.html")) + [ROOT / "404.html"]
     paths = [p for p in paths if ".git" not in p.parts and "node_modules" not in p.parts]
@@ -106,6 +133,7 @@ def main():
     for path, page in pages.items():
         rel = path.relative_to(ROOT)
         lang = expected_lang.get(rel.parts[0], "ru")
+        verify_navigation(path, page, lang)
         if len(page.select("html", lang=lang)) != 1:
             fail(rel, f"expected html lang={lang}")
         csp = page.select("meta", **{"http-equiv": "Content-Security-Policy"})
