@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [technical-audit-v2.2]
+    branches: [main]
   workflow_dispatch:
     inputs:
       lcp_experiment:
@@ -77,10 +77,11 @@ jobs:
           python tools/css_coverage.py
           export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
           lh="$RUNNER_TEMP/enot-audit/node_modules/.bin/lighthouse"
-          for path in home schetenot zadachenot speakenot download; do
+          for path in home schetenot zadachenot speakenot download teachers kk/teachers; do
             slug="$path/"
+            report="${path//\//-}"
             [ "$path" != home ] || slug=""
-            "$lh" "http://127.0.0.1:8765/enot/$slug" --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --only-categories=performance,accessibility,best-practices,seo --output=json --output-path="$AUDIT_DIR/lighthouse-$path.json" --quiet
+            "$lh" "http://127.0.0.1:8765/enot/$slug" --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --only-categories=performance,accessibility,best-practices,seo --output=json --output-path="$AUDIT_DIR/lighthouse-$report.json" --quiet
           done
           python tools/lighthouse_summary.py
           if [ "$RUN_LCP_EXPERIMENT" = "true" ]; then
