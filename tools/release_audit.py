@@ -3,6 +3,7 @@
 from pathlib import Path
 from urllib.request import Request, urlopen, build_opener, HTTPRedirectHandler
 from concurrent.futures import ThreadPoolExecutor
+from html.parser import HTMLParser
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 import hashlib
@@ -134,9 +135,20 @@ def inspect_migration():
                 if any(urlsplit(dest).scheme != "https" for _, _, dest in trace.hops):
                     errors.append("redirect destination not HTTPS")
                 if kind == "PAGE":
-                    canonical = re.search(rb'<link[^>]*href="([^"]+)"[^>]*rel="canonical"', body)
-                    if not canonical or canonical[1].decode("utf-8") != expected:
-                        errors.append("canonical mismatch")
+                    class CanonicalParser(HTMLParser):
+                        def __init__(self):
+                            super().__init__()
+                            self.urls = []
+
+                        def handle_starttag(self, tag, attrs):
+                            attrs = dict(attrs)
+                            if tag == "link" and "canonical" in (attrs.get("rel") or "").lower().split():
+                                self.urls.append(attrs.get("href"))
+
+                    parser = CanonicalParser()
+                    parser.feed(body.decode("utf-8", errors="replace"))
+                    if parser.urls != [expected]:
+                        errors.append(f"canonical mismatch: {parser.urls}")
                 return kind, start, not errors, f"status={status} final={final} hops={trace.hops} errors={errors}"
         except (HTTPError, URLError, TimeoutError, OSError, ValueError) as exc:
             return kind, start, False, f"{type(exc).__name__}: {exc}; hops={trace.hops}"
