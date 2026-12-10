@@ -6,6 +6,10 @@ Official static website of the Enot educational app series (GitHub Pages, https:
 - ЗадачЕнот — mathematical problem solving
 - СпикЕнот — dictionary and translator
 
+## Copyright and usage
+
+This repository is public for transparency; it is not open-source licensed. See [COPYRIGHT.md](COPYRIGHT.md) for the rights notice and third-party license exceptions.
+
 ## Maintenance
 
 The published HTML is static. No runtime build framework is required.
