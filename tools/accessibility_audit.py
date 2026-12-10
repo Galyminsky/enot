@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-BASE = "http://127.0.0.1:8765/enot/"
+BASE = "http://127.0.0.1:8765/"
 ROOT = Path(__file__).resolve().parents[1]
 AXE = Path(os.environ["AXE_PATH"])
 

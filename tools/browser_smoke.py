@@ -6,7 +6,8 @@ import mimetypes
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = "https://galyminsky.github.io/enot/"
+BASE = "https://enot.kids/"
+PREVIEW = "http://127.0.0.1:8765/"
 API = "https://api.web3forms.com/submit"
 
 def pages():
@@ -46,10 +47,10 @@ def main():
                 json={"success": not state["fail"]})
             return
         u = urlsplit(req.url)
-        if u.netloc != "galyminsky.github.io" or not u.path.startswith("/enot/"):
+        if u.netloc not in ("enot.kids", "127.0.0.1:8765"):
             route.abort()
             return
-        path = (ROOT / unquote(u.path[len("/enot/"):])).resolve()
+        path = (ROOT / unquote(u.path.lstrip("/"))).resolve()
         if not path.is_relative_to(ROOT):
             route.abort()
             return
@@ -228,6 +229,20 @@ def main():
         state["mode"] = "normal"
         assert page.evaluate("window.__cspViolations") == [], "CSP blocked form recovery"
         print("Extended form tests: invalid email/consent, negative API response, malformed JSON, network error, duplicate submit, close while pending, virtual timeout and keyboard navigation passed.")
+        # Preview must never send a real request, even with the public form ID.
+        before = len(submitted)
+        page.goto(PREVIEW, wait_until="load")
+        page.locator(".enot-support-fab").click()
+        dialog = page.locator("#enot-support-dialog")
+        form = dialog.locator("form")
+        form.locator('[name="email"]').fill("test@example.invalid")
+        form.locator('[name="app"]').select_option("СчётЕнот")
+        form.locator('[name="topic"]').select_option(index=1)
+        form.locator('[name="consent"]').check()
+        form.locator('[name="message"]').fill("Local preview regression test")
+        form.locator('button[type="submit"]').click()
+        expect(dialog.locator(".enot-support-success")).to_be_visible()
+        assert len(submitted) == before, "Preview submitted a real request"
         ctx.close()
         nojs = browser.new_context(java_script_enabled=False, service_workers="block")
         nojs.route("**/*", route_handler)

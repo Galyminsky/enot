@@ -13,7 +13,7 @@
   const email = form.elements.email, message = form.elements.message;
   const app = form.elements.app, topic = form.elements.topic;
   const consent = form.elements.consent;
-  const live = location.origin === 'https://galyminsky.github.io' && location.pathname.startsWith('/enot/');
+  const live = location.origin === 'https://enot.kids' || (location.origin === 'https://galyminsky.github.io' && location.pathname.startsWith('/enot/'));
   const endpoint = 'https://api.web3forms.com/submit';
   // Public Web3Forms form ID, intentionally not a server credential.
   const accessKey = '99b44048-8cd8-4ebb-a13e-db2345d7fe5b';

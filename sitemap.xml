@@ -1,18 +1,18 @@
 <?xml version='1.0' encoding='utf-8'?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://galyminsky.github.io/enot/</loc>
+    <loc>https://enot.kids/</loc>
   </url>
   <url>
-    <loc>https://galyminsky.github.io/enot/kk/</loc>
+    <loc>https://enot.kids/kk/</loc>
   </url>
   <url>
-    <loc>https://galyminsky.github.io/enot/schetenot/</loc>
+    <loc>https://enot.kids/schetenot/</loc>
   </url>
   <url>
-    <loc>https://galyminsky.github.io/enot/kk/schetenot/</loc>
+    <loc>https://enot.kids/kk/schetenot/</loc>
   </url>
-<url><loc>https://galyminsky.github.io/enot/zadachenot/</loc></url><url><loc>https://galyminsky.github.io/enot/speakenot/</loc></url><url><loc>https://galyminsky.github.io/enot/download/</loc></url><url><loc>https://galyminsky.github.io/enot/kk/zadachenot/</loc></url><url><loc>https://galyminsky.github.io/enot/kk/speakenot/</loc></url><url><loc>https://galyminsky.github.io/enot/kk/download/</loc></url>
-  <url><loc>https://galyminsky.github.io/enot/teachers/</loc></url>
-  <url><loc>https://galyminsky.github.io/enot/kk/teachers/</loc></url>
+<url><loc>https://enot.kids/zadachenot/</loc></url><url><loc>https://enot.kids/speakenot/</loc></url><url><loc>https://enot.kids/download/</loc></url><url><loc>https://enot.kids/kk/zadachenot/</loc></url><url><loc>https://enot.kids/kk/speakenot/</loc></url><url><loc>https://enot.kids/kk/download/</loc></url>
+  <url><loc>https://enot.kids/teachers/</loc></url>
+  <url><loc>https://enot.kids/kk/teachers/</loc></url>
 </urlset>
