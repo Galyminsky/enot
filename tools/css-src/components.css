@@ -167,3 +167,20 @@
 }
 .button:not(:disabled):not([aria-disabled="true"]):active { box-shadow:0 1px 4px rgb(26 59 99 / .12); }
 @media (forced-colors:active) { .principle-card,.difficulty-card,.faq-item,.product-direction,.v2-download-card,.v2-doc { border:1px solid CanvasText; } }
+
+/* enot.kids — approved transparent brand artwork, light and dark variants. */
+.site-header--redesign .brand-lockup img.enot-brand-logo {
+  display: block; inline-size: 140px; max-inline-size: 100%; block-size: auto;
+}
+.footer-series__lockup img.enot-brand-logo {
+  display: block; inline-size: 220px; max-inline-size: 100%; block-size: auto;
+}
+@media (min-width: 48rem) {
+  .site-header--redesign .brand-lockup img.enot-brand-logo { inline-size: 160px; }
+}
+@media (min-width: 64rem) {
+  .footer-series__lockup img.enot-brand-logo { inline-size: 246px; }
+}
+@media (min-width: 75rem) {
+  .site-header--redesign .brand-lockup img.enot-brand-logo { inline-size: 180px; }
+}
