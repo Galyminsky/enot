@@ -1,19 +1,49 @@
-# Енот / Enot
+<div align="center">
 
-Серия бесплатных образовательных приложений для детей.
+<img src="assets/images/illustrations/raccoon-welcome-320w.webp" width="160" alt="Енот — талисман проекта">
 
-A series of free educational apps for children.
+# Енот · Enot
 
-**Официальный сайт / Official website:** [enot.kids](https://enot.kids/)
+**Бесплатные образовательные приложения для детей**
+
+Free educational apps for children
+
+[**enot.kids**](https://enot.kids/)
+
+</div>
 
 ## Приложения / Apps
 
-- [СчётЕнот](https://enot.kids/schetenot/) — математический тренажёр / Math practice.
-- [ЗадачЕнот](https://enot.kids/zadachenot/) — математические задачи / Math word problems.
-- [СпикЕнот](https://enot.kids/speakenot/) — словарь и переводчик / Dictionary and translator.
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="https://enot.kids/schetenot/"><img src="assets/images/illustrations/logo-schetenot-192w.webp" width="96" alt="СчётЕнот"></a><br>
+      <strong>СчётЕнот</strong><br>
+      Математический тренажёр<br>
+      Math practice<br><br>
+      <a href="https://enot.kids/schetenot/">Подробнее / Learn more</a>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://enot.kids/zadachenot/"><img src="assets/images/illustrations/logo-zadachenot-192w.webp" width="96" alt="ЗадачЕнот"></a><br>
+      <strong>ЗадачЕнот</strong><br>
+      Математические задачи<br>
+      Math word problems<br><br>
+      <a href="https://enot.kids/zadachenot/">Подробнее / Learn more</a>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://enot.kids/speakenot/"><img src="assets/images/illustrations/logo-speakenot-192w.webp" width="96" alt="СпикЕнот"></a><br>
+      <strong>СпикЕнот</strong><br>
+      Словарь и переводчик<br>
+      Dictionary and translator<br><br>
+      <a href="https://enot.kids/speakenot/">Подробнее / Learn more</a>
+    </td>
+  </tr>
+</table>
 
-## Автор / Author
+<div align="center">
 
-Yuriy Galyaminsky
+[Официальный сайт / Official website](https://enot.kids/) · [Авторские права / Copyright](COPYRIGHT.md)
 
-© 2026 Yuriy Galyaminsky. All rights reserved in materials for which he holds the relevant rights. See [COPYRIGHT.md](COPYRIGHT.md).
+© 2026 Yuriy Galyaminsky. All rights reserved in materials for which he holds the relevant rights.
+
+</div>
