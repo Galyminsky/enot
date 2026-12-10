@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Check the published artifact and production HTTP metadata without installing anything."""
 from pathlib import Path
-from urllib.request import Request, urlopen
+from urllib.request import Request, urlopen, build_opener, HTTPRedirectHandler
+from concurrent.futures import ThreadPoolExecutor
+from html.parser import HTMLParser
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 import hashlib
@@ -85,9 +87,90 @@ def inspect_apk():
             else:
                 print("APK signature:", r.stdout)
 
+
+def inspect_migration():
+    """Verify real TLS, exact routes, canonical URLs and redirect chains."""
+    routes = sorted({p.relative_to(ROOT).as_posix().removesuffix("index.html")
+                     for p in ROOT.rglob("index.html") if ".git" not in p.parts})
+    jobs = []
+    for route in routes:
+        expected = BASE + route
+        jobs.extend([
+            ("PAGE", expected, expected, False),
+            ("OLD", "https://galyminsky.github.io/enot/" + route, expected, True),
+            ("HTTP", "http://enot.kids/" + route, expected, True),
+            ("WWW", "https://www.enot.kids/" + route, expected, True),
+        ])
+    for route in ("sitemap.xml", "robots.txt"):
+        jobs.append(("OLD", "https://galyminsky.github.io/enot/" + route, BASE + route, True))
+    jobs.append(("WWW-HTTP", "http://www.enot.kids/", BASE, True))
+    jobs.append(("OLD-QUERY", "https://galyminsky.github.io/enot/schetenot/?utm_source=migration-test",
+                 BASE + "schetenot/?utm_source=migration-test", True))
+
+    class Trace(HTTPRedirectHandler):
+        def __init__(self):
+            self.hops = []
+
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            self.hops.append((code, req.full_url, newurl))
+            return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+    def check(job):
+        kind, start, expected, redirected = job
+        trace = Trace()
+        try:
+            opener = build_opener(trace)
+            req = Request(start, headers={"User-Agent": "Enot-migration-audit/1.0"})
+            with opener.open(req, timeout=15) as response:
+                final = response.geturl()
+                status = response.status
+                body = response.read(1_000_000)
+                errors = []
+                if status != 200 or final != expected:
+                    errors.append("wrong status/final URL")
+                if bool(trace.hops) != redirected:
+                    errors.append("unexpected redirect chain")
+                if redirected and any(code not in (301, 308) for code, _, _ in trace.hops):
+                    errors.append("non-permanent redirect")
+                if any(urlsplit(dest).scheme != "https" for _, _, dest in trace.hops):
+                    errors.append("redirect destination not HTTPS")
+                if kind == "PAGE":
+                    class CanonicalParser(HTMLParser):
+                        def __init__(self):
+                            super().__init__()
+                            self.urls = []
+
+                        def handle_starttag(self, tag, attrs):
+                            attrs = dict(attrs)
+                            if tag == "link" and "canonical" in (attrs.get("rel") or "").lower().split():
+                                self.urls.append(attrs.get("href"))
+
+                    parser = CanonicalParser()
+                    parser.feed(body.decode("utf-8", errors="replace"))
+                    if parser.urls != [expected]:
+                        errors.append(f"canonical mismatch: {parser.urls}")
+                return kind, start, not errors, f"status={status} final={final} hops={trace.hops} errors={errors}"
+        except (HTTPError, URLError, TimeoutError, OSError, ValueError) as exc:
+            return kind, start, False, f"{type(exc).__name__}: {exc}; hops={trace.hops}"
+
+    totals = {}
+    failures = []
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for kind, start, ok, detail in pool.map(check, jobs):
+            totals.setdefault(kind, [0, 0])[int(not ok)] += 1
+            print(f"MIGRATION {'PASS' if ok else 'FAIL'} {kind} {start} {detail}", flush=True)
+            if not ok:
+                failures.append(start)
+    for kind, (passed, failed) in sorted(totals.items()):
+        print(f"MIGRATION SUMMARY {kind}: {passed} passed, {failed} failed")
+    print(f"MIGRATION TOTAL: {len(jobs) - len(failures)}/{len(jobs)} passed")
+    if failures:
+        raise RuntimeError(f"{len(failures)} migration checks failed; see MIGRATION FAIL entries")
+
 if __name__ == "__main__":
     inspect_site()
     try:
         inspect_apk()
     except (HTTPError, URLError, TimeoutError, OSError) as e:
         print(f"APK binary inspection unavailable: {e}")
+    inspect_migration()
