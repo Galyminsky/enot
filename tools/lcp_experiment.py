@@ -13,7 +13,6 @@ import json
 import os
 import re
 import subprocess
-import tempfile
 import threading
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -28,7 +27,7 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         url=urlsplit(self.path)
         variant=parse_qs(url.query).get("variant",["baseline"])[0]
-        if url.path=="/enot/":
+        if url.path=="/":
             text=(ROOT/"index.html").read_text(encoding="utf-8")
             if variant=="preload":
                 tag=re.search(r'<img\b[^>]*class="home-hero__mascot"[^>]*>',text)[0]
@@ -49,29 +48,25 @@ class Handler(SimpleHTTPRequestHandler):
 
 def main():
     results={"baseline":[],"preload":[]}
-    with tempfile.TemporaryDirectory() as temp:
-        root=Path(temp)
-        (root/"enot").symlink_to(ROOT,target_is_directory=True)
-        (root/"robots.txt").write_text("User-agent: *\nDisallow:\nSitemap: https://galyminsky.github.io/enot/sitemap.xml\n",encoding="utf-8")
-        server=ThreadingHTTPServer(("127.0.0.1",PORT),partial(Handler,directory=str(root)))
-        worker=threading.Thread(target=server.serve_forever,daemon=True)
-        worker.start()
-        try:
-            for index in range(3):
-                for variant in (("baseline","preload") if index%2==0 else ("preload","baseline")):
-                    path=REPORT/f"lcp-experiment-{variant}-{index}.json"
-                    subprocess.run([LIGHTHOUSE,f"http://127.0.0.1:{PORT}/enot/?variant={variant}",
-                        "--chrome-flags=--headless --no-sandbox --disable-dev-shm-usage",
-                        "--only-categories=performance","--output=json",f"--output-path={path}","--quiet"],check=True)
-                    data=json.loads(path.read_text(encoding="utf-8"))
-                    audits=data["audits"]
-                    item={k:audits[k]["numericValue"] for k in ("largest-contentful-paint","total-blocking-time","first-contentful-paint")}
-                    item["score"]=round(data["categories"]["performance"]["score"]*100)
-                    results[variant].append(item)
-                    print(f"LCP EXPERIMENT {variant} {index+1}: {item}",flush=True)
-        finally:
-            server.shutdown()
-            server.server_close()
+    server=ThreadingHTTPServer(("127.0.0.1",PORT),partial(Handler,directory=str(ROOT)))
+    worker=threading.Thread(target=server.serve_forever,daemon=True)
+    worker.start()
+    try:
+        for index in range(3):
+            for variant in (("baseline","preload") if index%2==0 else ("preload","baseline")):
+                path=REPORT/f"lcp-experiment-{variant}-{index}.json"
+                subprocess.run([LIGHTHOUSE,f"http://127.0.0.1:{PORT}/?variant={variant}",
+                    "--chrome-flags=--headless --no-sandbox --disable-dev-shm-usage",
+                    "--only-categories=performance","--output=json",f"--output-path={path}","--quiet"],check=True)
+                data=json.loads(path.read_text(encoding="utf-8"))
+                audits=data["audits"]
+                item={k:audits[k]["numericValue"] for k in ("largest-contentful-paint","total-blocking-time","first-contentful-paint")}
+                item["score"]=round(data["categories"]["performance"]["score"]*100)
+                results[variant].append(item)
+                print(f"LCP EXPERIMENT {variant} {index+1}: {item}",flush=True)
+    finally:
+        server.shutdown()
+        server.server_close()
     med={key:{field:round(median(row[field] for row in values),2) for field in values[0]} for key,values in results.items()}
     print(f"LCP EXPERIMENT MEDIANS: {med}")
     (REPORT/"lcp-experiment-summary.json").write_text(json.dumps({"samples":results,"medians":med},indent=2),encoding="utf-8")

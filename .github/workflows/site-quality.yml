@@ -66,13 +66,11 @@ jobs:
           AUDIT_DIR: ${{ runner.temp }}/enot-reports
           RUN_LCP_EXPERIMENT: ${{ inputs.lcp_experiment || false }}
         run: |
-          mkdir -p "$AUDIT_DIR" "$RUNNER_TEMP/enot-web"
-          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/enot-web/enot"
-          printf 'User-agent: *\nDisallow:\nSitemap: https://galyminsky.github.io/enot/sitemap.xml\n' > "$RUNNER_TEMP/enot-web/robots.txt"
-          python -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/enot-web" > "$RUNNER_TEMP/enot-http.log" 2>&1 &
+          mkdir -p "$AUDIT_DIR"
+          python -m http.server 8765 --bind 127.0.0.1 --directory "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/enot-http.log" 2>&1 &
           server=$!
           trap 'kill "$server"' EXIT
-          for i in $(seq 1 10); do curl -fsS http://127.0.0.1:8765/enot/ >/dev/null && break; sleep 1; done
+          for i in $(seq 1 10); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           python tools/accessibility_audit.py
           python tools/css_coverage.py
           export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
@@ -81,7 +79,7 @@ jobs:
             slug="$path/"
             report="${path//\//-}"
             [ "$path" != home ] || slug=""
-            "$lh" "http://127.0.0.1:8765/enot/$slug" --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --only-categories=performance,accessibility,best-practices,seo --output=json --output-path="$AUDIT_DIR/lighthouse-$report.json" --quiet
+            "$lh" "http://127.0.0.1:8765/$slug" --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --only-categories=performance,accessibility,best-practices,seo --output=json --output-path="$AUDIT_DIR/lighthouse-$report.json" --quiet
           done
           python tools/lighthouse_summary.py
           if [ "$RUN_LCP_EXPERIMENT" = "true" ]; then

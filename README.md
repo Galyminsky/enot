@@ -1,6 +1,6 @@
 # ENOT
 
-Official static website of the Enot educational app series (GitHub Pages, /enot/).
+Official static website of the Enot educational app series (GitHub Pages, https://enot.kids/).
 
 - СчётЕнот — mathematical trainer
 - ЗадачЕнот — mathematical problem solving

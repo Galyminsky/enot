@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only release checks for the static /enot/ site; no external requests."""
+"""Read-only release checks for the static enot.kids site; no external requests."""
 from collections import Counter, defaultdict
 from html.parser import HTMLParser
 from pathlib import Path
@@ -10,8 +10,8 @@ import sys
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
-ORIGIN = "https://galyminsky.github.io"
-BASE = ORIGIN + "/enot/"
+ORIGIN = "https://enot.kids"
+BASE = ORIGIN + "/"
 CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://api.web3forms.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'"
 ANALYTICS_CSP = "default-src 'none'; script-src 'self' https://gc.zgo.at/count.v5.js; style-src 'self'; img-src 'self' data: https://galyaminsky.goatcounter.com/count; font-src 'self'; connect-src https://api.web3forms.com https://galyaminsky.goatcounter.com/count; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'"
 ANALYTICS_SRC = "https://gc.zgo.at/count.v5.js"
@@ -73,11 +73,9 @@ def local_target(ref, source_url):
     if not ref:
         return None
     u = urlsplit(urljoin(source_url, ref))
-    if u.scheme not in ("http", "https") or u.netloc != "galyminsky.github.io":
+    if u.scheme not in ("http", "https") or u.netloc != "enot.kids":
         return None
-    if not u.path.startswith("/enot/"):
-        return None
-    rel = unquote(u.path[len("/enot/"):])
+    rel = unquote(u.path.lstrip("/"))
     target = (ROOT / rel).resolve()
     if not target.is_relative_to(ROOT):
         return None
@@ -98,7 +96,7 @@ def verify_ref(path, ref, source_url, pages):
 def verify_navigation(path, page, lang):
     """Keep the teacher destination and feedback access consistent across layouts."""
     rel = path.relative_to(ROOT)
-    target = "/enot/kk/teachers/" if lang == "kk" else "/enot/teachers/"
+    target = "/kk/teachers/" if lang == "kk" else "/teachers/"
     label = {"ru": "Педагоги", "kk": "Педагогтер", "en": "Teachers (RU)"}[lang]
     source = path.read_text(encoding="utf-8")
     for region in ("header", "footer"):
@@ -159,7 +157,7 @@ def main():
                 fail(rel, f"inline style or handler in {tag}")
             if tag == "style" or (tag == "script" and
                     attrs.get("type") != "application/ld+json" and
-                    not attrs.get("src", "").startswith("/enot/assets/js/support.js?") and
+                    not attrs.get("src", "").startswith("/assets/js/support.js?") and
                     attrs.get("src") != ANALYTICS_SRC):
                 fail(rel, "unexpected executable script or inline stylesheet")
             if tag == "a" and attrs.get("target") == "_blank" and "noopener" not in attrs.get("rel", "").split():
@@ -242,6 +240,9 @@ def main():
             if language != "x-default" and reciprocal.get(lang) != url:
                 fail(page.path.relative_to(ROOT), f"nonreciprocal hreflang: {target}")
 
+    robots = (ROOT / "robots.txt").read_text(encoding="utf-8")
+    if f"Sitemap: {BASE}sitemap.xml" not in robots.splitlines():
+        fail("robots.txt", "missing current sitemap URL")
     ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     entries = [e.text for e in ET.parse(ROOT / "sitemap.xml").findall("s:url/s:loc", ns)]
     if len(entries) != len(set(entries)) or set(entries) != set(indexable):

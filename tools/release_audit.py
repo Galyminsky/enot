@@ -13,7 +13,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = "https://galyminsky.github.io/enot/"
+BASE = "https://enot.kids/"
 NS = {"s":"http://www.sitemaps.org/schemas/sitemap/0.9"}
 
 def request(url, method="GET"):
@@ -21,7 +21,7 @@ def request(url, method="GET"):
 
 def inspect_site():
     urls = [el.text for el in ET.parse(ROOT / "sitemap.xml").findall("s:url/s:loc", NS)]
-    urls += [BASE + "sitemap.xml", BASE + "nonexistent-audit-route/", "https://galyminsky.github.io/robots.txt"]
+    urls += [BASE + "sitemap.xml", BASE + "nonexistent-audit-route/", "https://enot.kids/robots.txt"]
     for url in urls:
         try:
             with request(url) as r:
