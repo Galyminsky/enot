@@ -1,49 +1,86 @@
-<div align="center">
+<p align="center">
+  <a href="https://enot.kids/"><img src="assets/images/og/og-enot-ru.jpg" alt="Енот — приложения для учёбы и самостоятельной практики" width="100%"></a>
+</p>
 
-<img src="assets/images/illustrations/raccoon-welcome-320w.webp" width="160" alt="Енот — талисман проекта">
+# Енот — учимся с интересом
 
-# Енот · Enot
+**Серия бесплатных образовательных приложений для Android.**
 
-**Бесплатные образовательные приложения для детей**
+«Енот» объединяет учебные инструменты, с которыми дети могут закреплять школьные знания, развивать математические навыки и знакомиться с английским языком в удобном для себя темпе.
 
-Free educational apps for children
+В основе серии — самостоятельная практика, понятные задания и дружелюбный интерфейс. Все приложения бесплатны и не содержат рекламы.
 
-[**enot.kids**](https://enot.kids/)
+[**Официальный сайт — enot.kids**](https://enot.kids/)
 
-</div>
+---
 
-## Приложения / Apps
+## Приложения серии
 
-<table>
-  <tr>
-    <td align="center" width="33%">
-      <a href="https://enot.kids/schetenot/"><img src="assets/images/illustrations/logo-schetenot-192w.webp" width="96" alt="СчётЕнот"></a><br>
-      <strong>СчётЕнот</strong><br>
-      Математический тренажёр<br>
-      Math practice<br><br>
-      <a href="https://enot.kids/schetenot/">Подробнее / Learn more</a>
-    </td>
-    <td align="center" width="33%">
-      <a href="https://enot.kids/zadachenot/"><img src="assets/images/illustrations/logo-zadachenot-192w.webp" width="96" alt="ЗадачЕнот"></a><br>
-      <strong>ЗадачЕнот</strong><br>
-      Математические задачи<br>
-      Math word problems<br><br>
-      <a href="https://enot.kids/zadachenot/">Подробнее / Learn more</a>
-    </td>
-    <td align="center" width="33%">
-      <a href="https://enot.kids/speakenot/"><img src="assets/images/illustrations/logo-speakenot-192w.webp" width="96" alt="СпикЕнот"></a><br>
-      <strong>СпикЕнот</strong><br>
-      Словарь и переводчик<br>
-      Dictionary and translator<br><br>
-      <a href="https://enot.kids/speakenot/">Подробнее / Learn more</a>
-    </td>
-  </tr>
-</table>
+<img align="right" src="assets/images/illustrations/logo-schetenot-192w.webp" width="136" alt="СчётЕнот">
 
-<div align="center">
+### СчётЕнот
 
-[Официальный сайт / Official website](https://enot.kids/) · [Авторские права / Copyright](COPYRIGHT.md)
+**Математический тренажёр для детей 6–12 лет.**
 
-© 2026 Yuriy Galyaminsky. All rights reserved in materials for which he holds the relevant rights.
+Помогает закреплять навыки устного счёта и постепенно переходить к более сложным математическим заданиям. Включает арифметику, таблицу умножения, сравнение чисел, дроби и уравнения. Можно выбрать уровень сложности и отслеживать результат каждой тренировки.
 
-</div>
+Русский, казахский и английский языки · Основные упражнения без интернета.
+
+[Подробнее о СчётЕноте](https://enot.kids/schetenot/)
+
+<br clear="both">
+
+---
+
+<img align="right" src="assets/images/illustrations/logo-zadachenot-192w.webp" width="136" alt="ЗадачЕнот">
+
+### ЗадачЕнот
+
+**Текстовые математические задачи для детей 9–12 лет.**
+
+Помогает не только находить ответ, но и понимать ход решения. Задачи основаны на знакомых ситуациях: движение, геометрия, покупки и работа. Пошаговые подсказки, самостоятельное решение и разбор ответа позволяют практиковаться с учётом уровня подготовки.
+
+Русский язык · Основные упражнения без интернета.
+
+[Подробнее о ЗадачЕноте](https://enot.kids/zadachenot/)
+
+<br clear="both">
+
+---
+
+<img align="right" src="assets/images/illustrations/logo-speakenot-192w.webp" width="136" alt="СпикЕнот">
+
+### СпикЕнот
+
+**Англо-русский словарь и инструмент изучения слов.**
+
+Позволяет искать слова на русском и английском языках, знакомиться с переводами, значениями, транскрипцией и произношением. Изображения и примеры помогают разобраться в контексте, а избранное позволяет возвращаться к нужным словам.
+
+Английский и русский языки · Двунаправленный поиск.
+
+[Подробнее о СпикЕноте](https://enot.kids/speakenot/)
+
+<br clear="both">
+
+---
+
+## В основе серии
+
+- **Учёба через практику.** Задания для закрепления знаний и самостоятельных занятий.
+- **Понятный интерфейс.** Читаемые задания, простая навигация и единый визуальный стиль.
+- **Бесплатно и без рекламы.** Учебные инструменты без рекламных отвлечений.
+- **Педагогический вклад.** Математические приложения проверены педагогом. [Подробнее](https://enot.kids/teachers/).
+
+## About Enot
+
+Enot is an independent educational app series for Android, focused on mathematics, problem-solving and English vocabulary. Free to use and ad-free, the apps support self-paced learning through practical exercises and clear, friendly interfaces.
+
+[Visit the official website](https://enot.kids/) · [Downloads and availability](https://enot.kids/download/)
+
+---
+
+<p align="center">
+  <strong>Енот · Enot</strong><br>
+  © 2026 Yuriy Galyaminsky<br>
+  <a href="COPYRIGHT.md">Авторские права / Copyright</a>
+</p>
