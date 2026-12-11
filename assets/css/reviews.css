@@ -1,0 +1,29 @@
+/* Google Play rating and reviews — ENOT design tokens. */
+.enot-rating { color:var(--color-text); text-decoration:none; max-inline-size:100%; }
+.enot-rating:hover { text-decoration:underline; }
+.enot-rating--compact { display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-4) var(--space-8); align-self:flex-start; font-size:1rem; }
+.enot-rating--compact strong { font-size:1.125rem; }
+.enot-rating__star,.enot-review__stars { color:#ffb900; }
+.enot-rating__star { font-size:1.375rem; line-height:1; }
+.enot-rating__secondary { color:var(--color-text-secondary); }
+.enot-rating--details { display:grid; gap:var(--space-8); inline-size:100%; }
+.enot-rating__metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr)); gap:var(--space-12); }
+.enot-rating__metric { display:flex; flex-direction:column; gap:var(--space-4); min-inline-size:0; }
+.enot-rating__value { display:flex; align-items:center; gap:var(--space-4); font-size:clamp(1.5rem,3vw,2.25rem); line-height:1.2; font-weight:var(--font-bold); overflow-wrap:anywhere; }
+.enot-rating__value .enot-rating__star { font-size:.8em; }
+.enot-rating__label,.enot-rating__updated { font-size:var(--caption-size); line-height:1.35; color:var(--color-text-secondary); overflow-wrap:anywhere; }
+.enot-reviews { background:var(--color-background); }
+.enot-reviews__content { display:grid; gap:var(--space-24); }
+.enot-reviews__heading { display:grid; gap:var(--space-8); }
+.enot-reviews__grid { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--grid-gap); }
+.enot-review { display:flex; flex-direction:column; gap:var(--space-16); min-inline-size:0; padding:var(--space-24); border-radius:var(--radius-lg); background:var(--color-surface-blue); overflow-wrap:anywhere; }
+.enot-review:nth-child(2) { background:var(--color-surface-warm); }
+.enot-review__heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-8); }
+.enot-review__author { font-size:var(--title-size); line-height:1.25; }
+.enot-review__stars { font-size:1.375rem; line-height:1.25; white-space:nowrap; }
+.enot-review blockquote { margin:0; font-size:1rem; line-height:1.45; }
+.enot-review__source { margin-block-start:auto; padding-block-start:var(--space-16); color:var(--color-text-secondary); font-size:var(--caption-size); line-height:1.35; }
+.enot-reviews__link { justify-self:start; display:inline-flex; align-items:center; flex-wrap:wrap; gap:var(--space-8); min-block-size:44px; font-weight:var(--font-bold); font-size:1.125rem; text-decoration:none; }
+.enot-reviews__link:hover { text-decoration:underline; }
+@media(min-width:64rem) { .enot-reviews__grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(forced-colors:active) { .enot-review { border:1px solid CanvasText; } .enot-rating__star,.enot-review__stars { color:CanvasText; } }
