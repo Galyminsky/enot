@@ -126,6 +126,23 @@ def main():
             g.locator('#gen-dialog [data-action="confirm-block"]').click()
             expect(g.locator("#gen-dialog")).to_be_hidden()
 
+        # Keyboard focus follows logical controls across card replacement (F-01).
+        difficulty = g.locator('#block-list [name="difficulty"]')
+        difficulty.focus()
+        difficulty.press('ArrowDown')
+        expect(difficulty).to_be_focused()
+        difficulty.press('Tab')
+        expect(g.locator('#block-list [data-action="step"][data-delta="-1"]')).to_be_focused()
+        count = g.locator('#block-list [name="count"]')
+        count.focus()
+        count.fill('7')
+        count.dispatch_event('change')
+        expect(count).to_be_focused()
+        fmt = g.locator('#block-list [name="format"]')
+        fmt.focus()
+        fmt.select_option('mixed')
+        expect(fmt).to_be_focused()
+
         for family in ("comparison", "fractions", "equations"):
             add_family(family)
         for word_type in ("movement", "geometry", "shopping", "work"):
@@ -152,6 +169,7 @@ def main():
         g.locator('[data-action="menu"]').first.click()
         g.locator('.gen-menu [data-action="remove"]').click()
         assert snapshot()["blocks"] == source["blocks"]
+        expect(g.locator('#block-list [data-action="edit"]').first).to_be_focused()
         g.locator('[data-action="variant"]').click()
         variant = snapshot()
         assert variant["id"] != source["id"] and len(variant["blocks"]) == 8
@@ -188,6 +206,18 @@ def main():
         expect(g.locator('[data-action="pdf"]')).to_be_disabled()
         assert g.evaluate("window.__cspViolations") == [], "Generator CSP violation"
         assert not errors, "Generator page errors: " + str(errors)
+        # Removing the last card leaves a usable keyboard target (F-01).
+        g.locator('[data-action="add"]').click()
+        g.locator('#gen-dialog [data-action="confirm-block"]').click()
+        g.locator('#block-list [data-action="menu"]').click()
+        g.locator('.gen-menu [data-action="remove"]').click()
+        expect(g.locator('[data-action="add"]')).to_be_focused()
+        checks = g.evaluate("""async () => {
+            const { checkPrintExport } = await import('/tools/generator_print_checks.mjs');
+            return checkPrintExport();
+        }""")
+        print("Print/export regression:", checks)
+        assert g.evaluate("window.__cspViolations") == [], "Print regression CSP violation"
         g.close()
         print("Generator flows: eight families, immutable preview, blocks, variants, draft restore, overflow, mobile and export selection passed.")
 

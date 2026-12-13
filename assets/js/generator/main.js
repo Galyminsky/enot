@@ -253,6 +253,14 @@ function issue(type, p) {
 }
 function renderBlocks() {
     const list = $('block-list');
+    const active = document.activeElement, oldCard = active?.closest('[data-block]');
+    const previousCards = [...list.children];
+    const focus = oldCard && list.contains(active) ? {
+        blockId: oldCard.dataset.block, index: previousCards.indexOf(oldCard),
+        name: active.name, action: active.dataset.action, delta: active.dataset.delta,
+        selection: ['text', 'search', 'tel', 'url', 'password'].includes(active.type)
+            ? [active.selectionStart, active.selectionEnd, active.selectionDirection] : null,
+    } : null;
     list.replaceChildren();
     $('block-count').textContent = plural(doc.blocks.length, 'блок', 'блока', 'блоков');
     doc.blocks.forEach((b, i) => {
@@ -274,6 +282,18 @@ function renderBlocks() {
     if (!doc.blocks.length)
         list.append(make('p', 'gen-empty', 'Добавьте первый блок заданий, чтобы создать рабочий лист.'));
     document.querySelectorAll('[data-action="variant"]').forEach(b => b.disabled = !doc.blocks.length);
+    if (focus) {
+        const cards = [...list.querySelectorAll('[data-block]')];
+        const sameCard = cards.find(c => c.dataset.block === focus.blockId);
+        const card = sameCard || cards[Math.min(focus.index, cards.length - 1)];
+        const control = sameCard && [...sameCard.querySelectorAll('input,select,button')].find(e =>
+            !e.disabled && (focus.name ? e.name === focus.name
+                : e.dataset.action === focus.action && e.dataset.delta === focus.delta));
+        const target = control || card?.querySelector('[data-action="edit"]')
+            || document.querySelector('[data-action="add"]');
+        target?.focus({ preventScroll: true });
+        if (control && focus.selection) control.setSelectionRange(...focus.selection);
+    }
 }
 function closeMenus() {
     document.querySelectorAll('.gen-menu').forEach(e => e.remove());

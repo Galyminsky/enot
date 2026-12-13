@@ -131,13 +131,11 @@ function taskLayout(task,block,width,measure,solutions,mono) {
     const mark=(y=14)=>ops.push(txt(number,0,y,10,400,MUTED));
     if(solutions) {
         mark(13);
+        let h=0;
         if(type==='arithmetic'||type==='comparison') {
             const statement=task.statement.replace('□',task.answer).replace('?',task.answer);
-            const h=textRows(ops,statement,start,0,width-start,measure,13,600);
-            return {ops,h:h+3};
-        }
-        let h=0;
-        if(words.has(type)) h+=textRows(ops,task.statement,start,h,width-start,measure,12);
+            h+=textRows(ops,statement,start,0,width-start,measure,13,600);
+        } else if(words.has(type)) h+=textRows(ops,task.statement,start,h,width-start,measure,12);
         else if(type==='fractions') {
             // Render mathematical fractions in both the exercise and the answer, not slash strings.
             const raw=task.statement.match(/\d+\/\d+/g)||[];
@@ -235,6 +233,11 @@ export function buildPrintPages(doc,projection,options,heading,exampleFor) {
     }
     const phrase=encouragement(doc.id);
     pages.forEach((p,i)=>{const y=H-M-17.5;p.ops.push(line(M,y,W-M,y,RULE,.5),txt('enot.kids',M,y+14,9,600,MUTED),txt(`${i+1} / ${pages.length}`,W-M,y+14,9,400,MUTED,'right'));if(!solutions)p.ops.push(txt(phrase,W/2,y+14,8,400,MUTED,'center'));});
+    // Neutralize only the two tinted gray tokens; color sheets keep their palette.
+    if(mono) for(const page of pages) for(const op of page.ops) for(const key of ['color','stroke']) {
+        if(op[key]===MUTED) op[key]='#595959';
+        else if(op[key]===RULE) op[key]='#7d7d7d';
+    }
     return pages;
 }
 const NS='http://www.w3.org/2000/svg';
@@ -254,20 +257,36 @@ export function renderPrintSheet(page) {
     }
     return s;
 }
-let logoPromise;
-async function getLogo() {
+let logoPromise, monoLogo;
+async function getLogo(mono=false) {
+    if(mono) {
+        if(!monoLogo) {
+            const original=await getLogo(), canvas=document.createElement('canvas');
+            canvas.width=original.naturalWidth;canvas.height=original.naturalHeight;
+            const ctx=canvas.getContext('2d');if(!ctx)throw Error('CANVAS_UNAVAILABLE');
+            ctx.drawImage(original,0,0);
+            const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
+            for(let i=0;i<pixels.data.length;i+=4) {
+                const gray=Math.round(.2126*pixels.data[i]+.7152*pixels.data[i+1]+.0722*pixels.data[i+2]);
+                pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=gray;
+            }
+            ctx.putImageData(pixels,0,0);monoLogo=canvas;
+        }
+        return monoLogo;
+    }
     if(!logoPromise)logoPromise=new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('LOGO_LOAD'));im.src=LOGO;}).catch(e=>{logoPromise=null;throw e;});
     return logoPromise;
 }
 export async function paintPrintSheet(page,canvas,dpi=300) {
-    const im=await getLogo();canvas.width=Math.round(W*dpi/72);canvas.height=Math.round(H*dpi/72);
-    const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('CANVAS_UNAVAILABLE');
+    const im=await getLogo(page.mono);canvas.width=Math.round(W*dpi/72);canvas.height=Math.round(H*dpi/72);
+    // Alpha surfaces avoid colored subpixel text fringes in Firefox monochrome output.
+    const ctx=canvas.getContext('2d',{alpha:page.mono});if(!ctx)throw Error('CANVAS_UNAVAILABLE');
     ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.fillStyle='white';ctx.fillRect(0,0,W,H);ctx.textBaseline='alphabetic';
     for(const o of page.ops) {
         if(o.kind==='text'){ctx.font=font(o.size,o.weight);ctx.textAlign=o.align;ctx.fillStyle=o.color;ctx.fillText(o.value,o.x,o.y);}
         else if(o.kind==='line'){ctx.beginPath();ctx.strokeStyle=o.color;ctx.lineWidth=o.weight;ctx.moveTo(o.x,o.y);ctx.lineTo(o.x2,o.y2);ctx.stroke();}
         else if(o.kind==='rect'){if(o.color){ctx.fillStyle=o.color;ctx.fillRect(o.x,o.y,o.w,o.h);}if(o.stroke){ctx.strokeStyle=o.stroke;ctx.lineWidth=.6;ctx.strokeRect(o.x,o.y,o.w,o.h);}}
-        else if(o.kind==='logo'){ctx.save();if(o.mono)ctx.filter='grayscale(1)';const scale=Math.min(o.w/im.naturalWidth,o.h/im.naturalHeight),w=im.naturalWidth*scale,h=im.naturalHeight*scale;ctx.drawImage(im,o.x+(o.w-w)/2,o.y+(o.h-h)/2,w,h);ctx.restore();}
+        else if(o.kind==='logo'){ctx.save();const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,scale=Math.min(o.w/iw,o.h/ih),w=iw*scale,h=ih*scale;ctx.drawImage(im,o.x+(o.w-w)/2,o.y+(o.h-h)/2,w,h);ctx.restore();}
     }
     return ctx;
 }
