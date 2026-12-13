@@ -158,7 +158,9 @@ def main():
             if tag == "style" or (tag == "script" and
                     attrs.get("type") != "application/ld+json" and
                     not attrs.get("src", "").startswith("/assets/js/support.js?") and
-                    attrs.get("src") != ANALYTICS_SRC):
+                    attrs.get("src") != ANALYTICS_SRC and
+                    not (rel.as_posix() == "generator/index.html" and attrs.get("type") == "module" and
+                         attrs.get("src", "").split("?")[0] == "/assets/js/generator/main.js")):
                 fail(rel, "unexpected executable script or inline stylesheet")
             if tag == "a" and attrs.get("target") == "_blank" and "noopener" not in attrs.get("rel", "").split():
                 fail(rel, "new-tab link missing noopener")
@@ -227,7 +229,9 @@ def main():
         alternates = {a.get("hreflang"): a.get("href")
                       for a in page.select("link", rel="alternate")}
         lang = page.select("html")[0].get("lang")
-        if url in indexable and (set(alternates) != {"ru", "kk", "x-default"} or alternates.get("x-default") != alternates.get("ru")):
+        # The generator has one real locale; do not advertise a nonexistent kk page.
+        expected_alternates = {"ru", "x-default"} if page.path.relative_to(ROOT).as_posix() == "generator/index.html" else {"ru", "kk", "x-default"}
+        if url in indexable and (set(alternates) != expected_alternates or alternates.get("x-default") != alternates.get("ru")):
             fail(page.path.relative_to(ROOT), "unexpected marketing hreflang set or x-default")
         if alternates.get(lang) != url:
             fail(page.path.relative_to(ROOT), "missing self hreflang")

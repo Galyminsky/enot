@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+const read = p => readFileSync(new URL('../../' + p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+test('generator is indexable with one real canonical locale and sitemap entry', () => {
+  const html = read('generator/index.html'), url = 'https://enot.kids/generator/';
+  assert.ok(!/noindex|nofollow/i.test(html));
+  assert.equal((html.match(/rel="canonical"/g) || []).length, 1);
+  assert.ok(html.includes('rel="canonical" href="' + url + '"'));
+  assert.ok(html.includes('hreflang="ru" href="' + url + '"'));
+  assert.ok(html.includes('hreflang="x-default" href="' + url + '"'));
+  assert.ok(!html.includes('hreflang="kk" href="https://enot.kids/kk/generator/"'));
+  assert.equal(read('sitemap.xml').split('<loc>' + url + '</loc>').length - 1, 1);
+  const robots = read('robots.txt');
+  assert.ok(robots.includes('Sitemap: https://enot.kids/sitemap.xml'));
+  assert.ok(!/^Disallow:[ \t]*\S/m.test(robots));
+  const asset = Buffer.from(read('assets/js/generator/main.js'));
+  const hash = createHash('sha1').update(Buffer.concat([Buffer.from('blob ' + asset.length + '\0'), asset])).digest('hex').slice(0,12);
+  assert.ok(html.includes('main.js?v=' + hash));
+});

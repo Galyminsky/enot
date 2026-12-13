@@ -55,3 +55,17 @@
 .v2-download-art::after{content:'';position:absolute;left:0;bottom:12px;width:clamp(36px,6vw,76px);aspect-ratio:1;background:url('../images/illustrations/decor-sparkles.svg') center/contain no-repeat;pointer-events:none}
 @media(max-width:47.999rem){.v2-art:has(.v2-pair)::after{width:32px}.v2-pair{gap:12px;padding-inline:16px}.v2-pair figure:nth-child(2){margin-block-start:16px}.v2-download-art{padding:16px 32px}}
 @media(forced-colors:active){.v2-screen-frame,.v2-header .v2-language{border:1px solid CanvasText}.v2-language>span{background:Highlight;color:HighlightText}}
+
+/* Generator launch: shared navigation and product artwork. */
+.v2-header .site-nav .nav-link--generator{color:var(--color-primary)}
+.v2-header .site-nav .nav-link{white-space:normal;overflow-wrap:anywhere;min-width:0}
+.v2-header .site-nav .brand-name{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:47.999rem){.v2-header .site-nav .nav-link--generator{grid-column:1/-1}}
+@media(min-width:48rem) and (max-width:74.999rem){.v2-header .site-nav{grid-template-columns:repeat(7,minmax(0,1fr))}.v2-header .site-nav .nav-link{padding-inline:2px;font-size:.9375rem}}
+@media(min-width:75rem){.v2-header .site-nav{flex-wrap:wrap}.v2-header .site-nav .nav-link{padding-inline:4px;font-size:clamp(.9375rem,1.15vw,1.125rem)}}
+.home-generator .split{gap:32px;align-items:center}.home-generator .stack{--stack-gap:16px}.home-generator__art{max-width:600px}.home-generator__art .v2-pair{padding:clamp(12px,2vw,28px) clamp(12px,2.5vw,36px);gap:clamp(12px,2vw,24px)}
+.home-generator__art .v2-pair figure{margin:0}.home-generator__art .v2-pair figure:nth-child(2){margin-block-start:clamp(16px,2vw,24px)}
+.home-generator__art .v2-screen-frame{background:rgb(232 242 255 / .8)}.home-generator__art .v2-phone{border-radius:clamp(5px,.6vw,8px)}
+.home-generator .button,.generator-context .button{align-self:flex-start}.generator-context .stack{--stack-gap:16px}
+@media(min-width:64rem){.home-generator .split{grid-template-columns:minmax(0,552fr) minmax(0,600fr);gap:48px}.home-generator .home-generator__art{grid-column:2;grid-row:1}.home-generator .home-generator__copy{grid-column:1;grid-row:1}}
+@media(max-width:47.999rem){.home-generator .button{width:100%}}

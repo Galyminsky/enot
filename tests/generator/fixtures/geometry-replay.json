@@ -1,0 +1,27 @@
+[
+  {
+    "difficulty": "TEST",
+    "count": 30,
+    "sha256": "6bd356a8cff7d97787ccfa0eb7ac3b4c65c93a65e632e013a67e4d123568c9f2"
+  },
+  {
+    "difficulty": "EASY",
+    "count": 30,
+    "sha256": "31dd64be863ec7249ea7c5d47f05501328e77513449e20c6536cecb8e17d0490"
+  },
+  {
+    "difficulty": "NORMAL",
+    "count": 30,
+    "sha256": "a349bc51b7a803bd3a6ee3b11969b4c6f674328e75e900607979499771b263c1"
+  },
+  {
+    "difficulty": "HARD",
+    "count": 30,
+    "sha256": "7ce27439005c08550902ebf27579c80fcef4571540115134ec076f2a77cedf79"
+  },
+  {
+    "difficulty": "HARD",
+    "count": 1000,
+    "sha256": "acef03109d3e2e7b901e383c4559fdb917bce4e5a263537e2a07193021166b00"
+  }
+]
