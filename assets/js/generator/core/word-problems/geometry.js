@@ -90,10 +90,11 @@ function catalog(difficulty, scenario) {
     parameters(difficulty, scenario, params => {
       for (const context of ['ROOM', 'PAPER']) {
         const key = solutionKey(taskFrom(difficulty, scenario, context, params).solutionSteps);
-        if (!entries.has(key)) entries.set(key, { paper: context === 'PAPER', params });
+        if (!entries.has(key)) entries.set(key, { key, paper: context === 'PAPER', params });
       }
     });
-    cache.set(id, entries);
+    // Keep a shared rank-addressable catalog; a block owns only its sparse swaps.
+    cache.set(id, [...entries.values()]);
   }
   return cache.get(id);
 }
@@ -107,28 +108,38 @@ function selected(difficulty, scenario) {
 
 export function geometryCapacity(difficulty, scenario = 'mixed') {
   const scenarios = selected(difficulty, scenario);
-  if (scenarios.length === 1) return catalog(difficulty, scenarios[0]).size;
-  const keys = new Set();
-  for (const s of scenarios) for (const key of catalog(difficulty, s).keys()) keys.add(key);
-  return keys.size;
+  if (scenarios.length === 1) return catalog(difficulty, scenarios[0]).length;
+  const id = `${difficulty}:mixed`;
+  if (!cache.has(id)) {
+    const keys = new Set();
+    for (const s of scenarios) for (const entry of catalog(difficulty, s)) keys.add(entry.key);
+    cache.set(id, keys.size);
+  }
+  return cache.get(id);
 }
 
 export function generateGeometryBlock({ difficulty, scenario = 'mixed', count }, random = Math.random) {
   const scenarios = selected(difficulty, scenario);
   const capacity = geometryCapacity(difficulty, scenario);
   if (!Number.isSafeInteger(count) || count < 1 || count > capacity) throw new RangeError(`Geometry count must be between 1 and ${capacity}`);
-  const states = scenarios.map(s => ({ scenario: s, pool: [...catalog(difficulty, s)], used: 0, context: null, variant: null }));
+  const states = scenarios.map(s => {
+    const source = catalog(difficulty, s);
+    return { scenario: s, source, remaining: source.length, swaps: new Map(), used: 0, context: null, variant: null };
+  });
   const used = new Set(), tasks = [];
   let previous = null;
   while (tasks.length < count) {
-    const available = states.filter(s => s.pool.length);
+    const available = states.filter(s => s.remaining);
     const min = Math.min(...available.map(s => s.used));
     let choices = available.filter(s => s.used === min);
     if (choices.some(s => s !== previous)) choices = choices.filter(s => s !== previous);
     const state = choices[randomInt(0, choices.length - 1, random)];
-    const index = randomInt(0, state.pool.length - 1, random);
-    const [key, entry] = state.pool[index];
-    state.pool[index] = state.pool.at(-1); state.pool.pop();
+    const index = randomInt(0, state.remaining - 1, random);
+    const entry = state.source[state.swaps.get(index) ?? index];
+    const last = --state.remaining;
+    if (index !== last) state.swaps.set(index, state.swaps.get(last) ?? last);
+    state.swaps.delete(last);
+    const { key } = entry;
     if (used.has(key)) continue; // finite: every pass removes one catalog entry
     used.add(key);
     const contexts = entry.paper ? ['PAPER'] : METRIC.filter(c => c !== state.context);

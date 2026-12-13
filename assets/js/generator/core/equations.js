@@ -169,6 +169,15 @@ function checked(difficulty, template, a, b, c, x) {
   if (result === null) return null;
   if (resultTemplates.includes(template)) { if (result !== x) return null; }
   else task.right = number(result);
+  if (elementary(difficulty)) {
+    // A supported elementary template contains x exactly once. Its inverse is
+    // unique after validAt's nonzero-factor/divisor checks, except 0 / x = 0.
+    if (template === 'A_DIV_X' && a === 0) return null;
+    // The tree was just constructed above; matching it against another template
+    // tree is redundant. Public equationSolutions still validates external ASTs.
+    const p = new Map([[-1, a], [-2, b], [-3, c]]);
+    return validAt(task, p, x) ? { ...task, answer: x } : null;
+  }
   const solutions = equationSolutions(task);
   return solutions.length === 1 && solutions[0] === x ? { ...task, answer: x } : null;
 }
@@ -189,6 +198,14 @@ function elementaryCatalog(difficulty) {
         continue;
       }
       if (!inRange(b, 0, max)) continue;
+      // Skip impossible elementary operands before allocating an AST.
+      if ((template === 'X_PLUS_A' || template === 'A_PLUS_X') && x + a > max) continue;
+      if (template === 'X_MINUS_A' && a > x) continue;
+      if (template === 'A_MINUS_X' && a < x) continue;
+      if ((template === 'X_TIMES_A' || template === 'A_TIMES_X') && (!inRange(x, 1, 10) || !inRange(a, 1, 10))) continue;
+      if (template === 'MULTIPLY_RESULT' && (!inRange(a, 1, 10) || !inRange(b, 1, 10))) continue;
+      if (template === 'X_DIV_A' && (!inRange(a, 1, 10) || x % a !== 0 || x / a > 10)) continue;
+      if (template === 'A_DIV_X' && (!inRange(x, 1, 10) || a === 0 || a % x !== 0 || a / x > 10)) continue;
       const task = checked(difficulty, template, a, b, 0, x);
       if (task) insert(task);
     }
@@ -204,7 +221,11 @@ function elementaryCatalog(difficulty) {
 }
 
 function selectedCatalog(difficulty, template) {
-  return elementaryCatalog(difficulty).map(g => template === 'mixed' ? g : g.filter(t => t.template === template)).filter(g => g.length);
+  const groups = elementaryCatalog(difficulty);
+  if (template === 'mixed') return groups;
+  const id = `${difficulty}:${template}`;
+  if (!catalogs.has(id)) catalogs.set(id, groups.map(g => g.filter(t => t.template === template)).filter(g => g.length));
+  return catalogs.get(id);
 }
 
 /** Exact capacity for elementary templates; null means bounded search, not zero or infinity. */
@@ -216,6 +237,7 @@ export function equationCapacity(difficulty, template = 'mixed') {
 function generateElementary(difficulty, template, count, random) {
   const groups = selectedCatalog(difficulty, template);
   if (count > groups.length) throw new RangeError('Equation count exceeds the unique catalog');
+  if (template === 'mixed') return generateMixedElementary(difficulty, groups, count, random);
   const arithmetic = groups.filter(g => EASY.indexOf(g[0].template) < 6);
   const tabular = groups.filter(g => EASY.indexOf(g[0].template) >= 6);
   const tasks = [];
@@ -228,6 +250,55 @@ function generateElementary(difficulty, template, count, random) {
     const alternatives = tasks.at(-2)?.template === last ? variants.filter(t => t.template !== last) : variants;
     const choices = alternatives.length ? alternatives : variants;
     tasks.push(structuredClone(choices[randomInt(0, choices.length - 1, random)]));
+  }
+  return tasks;
+}
+
+// Assign each unique fact once, balancing its interchangeable template representations.
+// Feasibility uses the whole remaining catalog: every emitted prefix can still be
+// completed without a triple, including requests for the exact catalog capacity.
+function generateMixedElementary(difficulty, groups, count, random) {
+  const id = `${difficulty}:mixed-pools`;
+  if (!catalogs.has(id)) {
+    const pools = TEMPLATES[difficulty].map(template => ({ template, groups: [] }));
+    const byTemplate = new Map(pools.map(p => [p.template, p]));
+    for (const group of groups) {
+      let chosen = byTemplate.get(group[0].template);
+      for (const task of group) {
+        const candidate = byTemplate.get(task.template);
+        if (candidate.groups.length < chosen.groups.length) chosen = candidate;
+      }
+      chosen.groups.push(group.every(t => t.template === chosen.template) ? group : group.filter(t => t.template === chosen.template));
+    }
+    catalogs.set(id, pools);
+  }
+  const pools = catalogs.get(id).map(p => ({ template: p.template, groups: p.groups.slice() }));
+  const tasks = [];
+  let total = groups.length, last = null, run = 0;
+  for (let i = 0; i < count; i++) {
+    const feasible = pools.filter(p => {
+      const nextRun = p.template === last ? run + 1 : 1;
+      if (!p.groups.length || nextRun > 2) return false;
+      return pools.every(other => {
+        const remaining = other.groups.length - (other === p ? 1 : 0);
+        return remaining <= 2 * (total - remaining) - (other === p ? nextRun : 0);
+      });
+    });
+    const arithmetic = feasible.filter(p => EASY.indexOf(p.template) < 6);
+    const tabular = feasible.filter(p => EASY.indexOf(p.template) >= 6);
+    const choices = arithmetic.length && tabular.length
+      ? (randomInt(1, 100, random) <= 70 ? arithmetic : tabular)
+      : arithmetic.length ? arithmetic : tabular;
+    if (!choices.length) throw new Error('No feasible elementary template');
+    let ticket = randomInt(1, choices.reduce((n, p) => n + p.groups.length, 0), random);
+    const pool = choices.find(p => (ticket -= p.groups.length) <= 0);
+    const index = randomInt(0, pool.groups.length - 1, random);
+    const variants = pool.groups[index];
+    pool.groups[index] = pool.groups.at(-1); pool.groups.pop();
+    tasks.push(structuredClone(variants[randomInt(0, variants.length - 1, random)]));
+    total--;
+    run = pool.template === last ? run + 1 : 1;
+    last = pool.template;
   }
   return tasks;
 }

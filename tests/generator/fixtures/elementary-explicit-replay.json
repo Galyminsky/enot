@@ -1,0 +1,82 @@
+[
+  {
+    "difficulty": "TEST",
+    "template": "X_PLUS_A",
+    "sha256": "30662a348c482aee24148722f120d788c959194730ae86dbc28eb3adb84ada87"
+  },
+  {
+    "difficulty": "TEST",
+    "template": "A_PLUS_X",
+    "sha256": "27040ce796d29a177c0f951640f65f7630b01d9bce42de59c8cc8b1d077a0b9a"
+  },
+  {
+    "difficulty": "TEST",
+    "template": "X_MINUS_A",
+    "sha256": "318d08604ea5957ea5615ab0d0ea25f26d62b06e450d45e443b24cfceee5f3a2"
+  },
+  {
+    "difficulty": "TEST",
+    "template": "A_MINUS_X",
+    "sha256": "e11d7d3bdfa7b0a9482848cd7ccb7f5ace777eba032a77195755eaa7af2300d9"
+  },
+  {
+    "difficulty": "EASY",
+    "template": "X_PLUS_A",
+    "sha256": "d7de8544e6703a0f901ea3567e0ef3fdb14764243ddaff4dbd3f2cdc1e1a48c4"
+  },
+  {
+    "difficulty": "EASY",
+    "template": "A_PLUS_X",
+    "sha256": "54586873602f3ef3f33aafe33fd47adf1f8ada27e9255a101c92881f506eb031"
+  },
+  {
+    "difficulty": "EASY",
+    "template": "X_MINUS_A",
+    "sha256": "cc73819df5c57c7a600573f1fab4094cb9eb1307ef11a154ce8f62782f02d747"
+  },
+  {
+    "difficulty": "EASY",
+    "template": "A_MINUS_X",
+    "sha256": "336cdc7664411b845595921c6f6b36d430d0af4e036a14a89aaed73174bea2cc"
+  },
+  {
+    "difficulty": "EASY",
+    "template": "ADD_RESULT",
+    "sha256": "d12258e9cfef772419277ddcd95322ec01e5dafe27ac339bdeeb80f5241cfb33"
+  },
+  {
+    "difficulty": "EASY",
+    "template": "SUBTRACT_RESULT",
+    "sha256": "6930e2900d1a4b1942b57b1ff5ff0db5f973d33bb622b5fa4b3413d4f3d8a7f4"
+  },
+  {
+    "difficulty": "EASY",
+    "template": "X_TIMES_A",
+    "sha256": "246d67e403ca2c9510ba278f42372bff84399b1f1874c7b510ab578b57c6cacf"
+  },
+  {
+    "difficulty": "EASY",
+    "template": "A_TIMES_X",
+    "sha256": "22de29a4d63f8f8c3784e94e6789fbd0ace99ea758914a89933d44dbb18b6506"
+  },
+  {
+    "difficulty": "EASY",
+    "template": "MULTIPLY_RESULT",
+    "sha256": "6d3d5f794ef6a8527d3e8a413b8b4e6f24043718877864391a5a9372bce8e62f"
+  },
+  {
+    "difficulty": "EASY",
+    "template": "X_DIV_A",
+    "sha256": "b1623d0d73318581cfd2457ff1b55608a73fa2c52b96f22eeb747d569235a58a"
+  },
+  {
+    "difficulty": "EASY",
+    "template": "A_DIV_X",
+    "sha256": "2064b6bc0349c2680a400906731b5a698e4f490d7a0e658840e1cee81a8bd811"
+  },
+  {
+    "difficulty": "EASY",
+    "template": "DIVIDE_RESULT",
+    "sha256": "f876fc075e07b393d3508b4ce915b8b5e56b1a9bfe9bf6bdec11b48637fe2c87"
+  }
+]

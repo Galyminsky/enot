@@ -1,0 +1,26 @@
+[
+  {
+    "difficulty": "TEST",
+    "count": 24,
+    "seeds": 64,
+    "sha256": "2aac530a251bfc0c8d5a7711515174147de4bdf1a569bbde8d3173aecf965ace"
+  },
+  {
+    "difficulty": "EASY",
+    "count": 45,
+    "seeds": 64,
+    "sha256": "bd992ffac3691defd0100f6d6299fbf7ae3b33ca498b4c647c0cdfd2c33c6c46"
+  },
+  {
+    "difficulty": "NORMAL",
+    "count": 36,
+    "seeds": 64,
+    "sha256": "a6a13195b87cb5cc29c71fabc8218d21070f8c04a201c7135baddb8b9b766758"
+  },
+  {
+    "difficulty": "HARD",
+    "count": 30,
+    "seeds": 64,
+    "sha256": "8ad54150139cacbc91be117cf1f0de5cc487324452f402653e7539d480915a35"
+  }
+]

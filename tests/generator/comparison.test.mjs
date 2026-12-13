@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { comparisonCapacity, generateComparisonBlock, MAX_COMPARISON_BLOCK_SIZE } from '../../assets/js/generator/core/comparison.js';
 
 const levels = ['TEST', 'EASY', 'NORMAL', 'HARD'];
@@ -126,6 +128,23 @@ test('large expression blocks terminate and stay unique without materializing th
   for (const difficulty of ['NORMAL', 'HARD']) {
     const tasks = generateComparisonBlock({ difficulty, count: 1000 }, seeded(52));
     checkBlock(tasks, difficulty, 1000);
+  }
+});
+
+test('indexed comparison catalogs preserve exact capacity and baseline replay distributions', () => {
+  assert.equal(comparisonCapacity('NORMAL'), 426592);
+  assert.equal(comparisonCapacity('HARD'), 89232018);
+  const baseline = JSON.parse(readFileSync(new URL('./fixtures/comparison-replay.json', import.meta.url), 'utf8'));
+  for (const { difficulty, count, seeds, sha256 } of baseline) {
+    const hash = createHash('sha256');
+    for (let seed = 0; seed < seeds; seed++) hash.update(JSON.stringify(generateComparisonBlock({ difficulty, count }, seeded(seed))));
+    assert.equal(hash.digest('hex'), sha256);
+  }
+});
+
+test('comparison resource-limit blocks preserve uniqueness and sign rules at RNG boundaries', () => {
+  for (const difficulty of ['NORMAL', 'HARD']) for (const value of [0, 0.5, 1 - Number.EPSILON]) {
+    checkBlock(generateComparisonBlock({ difficulty, count: MAX_COMPARISON_BLOCK_SIZE }, () => value), difficulty, MAX_COMPARISON_BLOCK_SIZE);
   }
 });
 test('invalid levels and counts are rejected without sampling', () => {

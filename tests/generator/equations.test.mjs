@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { equationCapacity, equationSolutions, evaluateEquationExpression, generateEquationBlock, MAX_ADVANCED_EQUATION_BLOCK_SIZE } from '../../assets/js/generator/core/equations.js';
 
 const basic = ['X_PLUS_A', 'A_PLUS_X', 'X_MINUS_A', 'A_MINUS_X'];
@@ -94,6 +96,58 @@ test('advanced mixed blocks cover templates in rounds and keep uniqueness at lar
     assert.equal(new Set(tasks.map(key)).size, 800);
     for (let i = 0; i < tasks.length; i += 8) assert.equal(new Set(tasks.slice(i, i + 8).map(t => t.template)).size, 8);
     tasks.forEach(t => check(t, difficulty, 'mixed'));
+  }
+});
+
+function noTemplateTriples(tasks) {
+  for (let i = 2; i < tasks.length; i++) {
+    assert.ok(tasks[i].template !== tasks[i - 1].template || tasks[i].template !== tasks[i - 2].template,
+      `Triple at ${i}: ${tasks[i].template}`);
+  }
+}
+
+test('elementary mixed blocks avoid triples for seeds 0..999 and replay exactly', () => {
+  for (const difficulty of ['TEST', 'EASY']) for (let seed = 0; seed < 1000; seed++) {
+    for (const count of [30, 120]) {
+      const settings = { difficulty, count };
+      const tasks = generateEquationBlock(settings, seeded(seed));
+      noTemplateTriples(tasks);
+      assert.equal(new Set(tasks.map(key)).size, count);
+      assert.deepEqual(generateEquationBlock(settings, seeded(seed)), tasks);
+    }
+  }
+});
+
+test('elementary mixed scheduling completes boundary and full catalogs even with constant RNG', () => {
+  for (const difficulty of ['TEST', 'EASY']) {
+    const capacity = equationCapacity(difficulty);
+    for (const count of [1, 2, 3, capacity - 2, capacity - 1, capacity]) {
+      for (const value of [0, 0.5, 1 - Number.EPSILON]) {
+        const tasks = generateEquationBlock({ difficulty, count }, () => value);
+        noTemplateTriples(tasks);
+        assert.equal(tasks.length, count);
+        assert.equal(new Set(tasks.map(key)).size, count);
+      }
+    }
+  }
+});
+
+test('explicit elementary templates retain baseline seeded output', () => {
+  const baseline = JSON.parse(readFileSync(new URL('./fixtures/elementary-explicit-replay.json', import.meta.url), 'utf8'));
+  for (const { difficulty, template, sha256 } of baseline) {
+    const tasks = generateEquationBlock({ difficulty, template, count: 12 }, seeded(42));
+    assert.equal(createHash('sha256').update(JSON.stringify(tasks)).digest('hex'), sha256);
+  }
+});
+
+test('optimized elementary catalogs retain every baseline mathematical identity', () => {
+  const baseline = JSON.parse(readFileSync(new URL('./fixtures/elementary-catalogs.json', import.meta.url), 'utf8'));
+  for (const { difficulty, template, capacity, sha256 } of baseline) {
+    assert.equal(equationCapacity(difficulty, template), capacity);
+    const tasks = generateEquationBlock({ difficulty, template, count: capacity }, seeded(23));
+    const keys = tasks.map(key).sort();
+    assert.equal(new Set(keys).size, capacity);
+    assert.equal(createHash('sha256').update(keys.join('\n')).digest('hex'), sha256);
   }
 });
 test('invalid arithmetic, invalid structure, ambiguous equations and bounds are rejected', () => {

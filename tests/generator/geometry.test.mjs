@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { geometryScenarios, geometryCapacity, generateGeometryBlock } from '../../assets/js/generator/core/word-problems/geometry.js';
 import { solutionKey } from '../../assets/js/generator/core/word-problems/solution.js';
 
@@ -11,6 +13,15 @@ const levels = {
 };
 const seeded = n => () => ((n = (Math.imul(n, 1664525) + 1013904223) >>> 0) / 2 ** 32);
 const contexts = ['ROOM','PLOT','FLOWERBED','PAPER','FENCE'];
+
+test('sparse geometry sampling preserves baseline ranks, contexts and wording variants', () => {
+  const baseline = JSON.parse(readFileSync(new URL('./fixtures/geometry-replay.json', import.meta.url), 'utf8'));
+  for (const { difficulty, count, sha256 } of baseline) {
+    const tasks = generateGeometryBlock({ difficulty, count }, seeded(13));
+    assert.equal(createHash('sha256').update(JSON.stringify(tasks)).digest('hex'), sha256);
+    assert.equal(geometryCapacity(difficulty), levels[difficulty][3]);
+  }
+});
 function reference(s, a, b, c, d, paper) {
   const l = paper ? 'CENTIMETERS' : 'METERS', u = paper ? 'SQUARE_CENTIMETERS' : 'SQUARE_METERS';
   const add = (x,y) => ['addition',x,y,l], sub = (x,y,unit=l) => ['subtraction',x,y,unit];

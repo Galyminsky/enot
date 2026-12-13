@@ -8,7 +8,7 @@ const catalogs = new Map();
 // Resource guard for one in-memory block, separate from mathematical catalog capacity.
 export const MAX_COMPARISON_BLOCK_SIZE = 10000;
 
-function expression(operation, a, b, value, level) {
+function isComplex(operation, a, b, value, level) {
   let complex;
   if (operation === 'multiplication' || operation === 'division') {
     complex = b >= 6 && (operation === 'division' ? value : a) >= 6;
@@ -19,6 +19,10 @@ function expression(operation, a, b, value, level) {
       if (level === 'NORMAL') break;
     }
   }
+  return complex;
+}
+
+function expression(operation, a, b, value, level, complex = isComplex(operation, a, b, value, level)) {
   return Object.freeze({ kind: 'expression', operation, firstOperand: a, secondOperand: b, value, complex });
 }
 
@@ -39,15 +43,18 @@ function normalExpressions() {
 // Preserve the Android HARD catalog's six candidates per result, operation and complexity.
 function hardExpressions(mixed) {
   const out = [];
-  const counts = new Map();
-  const key = (op, v, complex) => `${op}:${v}:${complex}`;
+  let counts;
   function add(op, a, b, v) {
-    const e = expression(op, a, b, v, 'HARD');
-    const k = key(op, v, e.complex);
-    if ((counts.get(k) ?? 0) < 6) { out.push(e); counts.set(k, (counts.get(k) ?? 0) + 1); }
-    return counts.get(key(op, v, false)) === 6 && counts.get(key(op, v, true)) === 6;
+    const complex = isComplex(op, a, b, v, 'HARD');
+    const index = Number(complex);
+    if (counts[index] < 6) {
+      out.push(expression(op, a, b, v, 'HARD', complex));
+      counts[index]++;
+    }
+    return counts[0] === 6 && counts[1] === 6;
   }
   for (let v = mixed ? 2 : 101; v <= (mixed ? 100 : 1000); v++) {
+    counts = [0, 0];
     for (let a = mixed ? 1 : 100; a <= (mixed ? Math.floor(v / 2) : Math.min(999, v - 1)); a++) {
       const b = v - a;
       if (!mixed && b >= 100 && a > b) continue;
@@ -55,6 +62,7 @@ function hardExpressions(mixed) {
     }
   }
   for (let v = mixed ? 2 : 100; v <= (mixed ? 100 : 999); v++) {
+    counts = [0, 0];
     for (let a = v + 1; a <= 1000; a++) if (add('subtraction', a, a - v, v)) break;
   }
   return out;
@@ -67,20 +75,28 @@ function tabularExpressions() {
   return out;
 }
 
-function sorted(pool) { return pool.slice().sort((a, b) => a.value - b.value); }
-function lowerBound(pool, value) {
-  let lo = 0, hi = pool.length;
-  while (lo < hi) { const mid = Math.floor((lo + hi) / 2); if (pool[mid].value < value) lo = mid + 1; else hi = mid; }
-  return lo;
-}
-
 // Each row represents an interval of right-side candidates, not a materialized list of pairs.
 // Disjoint source pools or increasing indices in a shared pool guarantee canonical uniqueness.
 function buildCatalog(level) {
   if (!LEVELS.includes(level)) throw new RangeError('Unknown comparison difficulty');
   const buckets = new Map();
+  const indexes = new Map();
   function rows(group, a, b, caps, complexity, same = false, diagonal = false) {
-    const right = sorted(b);
+    if (!a.length || !b.length) return;
+    if (!indexes.has(b)) {
+      const right = b.slice().sort((x, y) => x.value - y.value);
+      // Every value is an integer <= 1000. Prefix indexes replace repeated
+      // binary searches without constructing any pairs; equal values stay stable.
+      const starts = new Uint32Array(right.at(-1).value + 2);
+      let index = 0;
+      for (let value = 0; value < starts.length; value++) {
+        while (index < right.length && right[index].value < value) index++;
+        starts[value] = index;
+      }
+      indexes.set(b, { right, starts });
+    }
+    const { right, starts } = indexes.get(b);
+    const bound = value => value < 0 ? 0 : value >= starts.length ? right.length : starts[value];
     const left = same ? right : a;
     function append(x, from, to, distance) {
       if (to <= from) return;
@@ -92,7 +108,7 @@ function buildCatalog(level) {
     }
     for (const [i, x] of left.entries()) {
       const minimum = same ? i + (diagonal ? 0 : 1) : 0;
-      const range = (lo, hi, distance) => append(x, Math.max(minimum, lowerBound(right, lo)), lowerBound(right, hi + 1), distance);
+      const range = (lo, hi, distance) => append(x, Math.max(minimum, bound(lo)), bound(hi + 1), distance);
       range(x.value, x.value, 0);
       let low = 1;
       for (const [j, high] of caps.entries()) {
