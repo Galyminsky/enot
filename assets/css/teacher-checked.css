@@ -1,0 +1,3 @@
+a.teacher-checked{text-decoration:none}
+a.teacher-checked:hover{background:var(--color-surface);border-color:var(--color-primary)}
+a.teacher-checked:focus-visible{outline:2px solid var(--color-primary);outline-offset:4px}

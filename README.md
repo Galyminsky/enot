@@ -77,6 +77,16 @@ Enot is an independent educational app series for Android, focused on mathematic
 
 [Visit the official website](https://enot.kids/) · [Downloads and availability](https://enot.kids/download/)
 
+## Подготовка релиза
+
+Требуется Python 3.12. `python -B tools/prepare_release.py` проверяет исходники без изменений. Для явного обновления CSS, общих фрагментов и cache-version используйте `--write`: версии пересчитываются один раз после синхронизации. Переводы строк LF/CRLF не меняют cache ID.
+
+`python -B tools/prepare_release.py --output <пустой-каталог-вне-репозитория>` создаёт и проверяет статический артефакт Pages. Существующие файлы назначения не удаляются и не перезаписываются. Список публичных маршрутов и типов ресурсов задан в `tools/build_pages.py`; при добавлении страницы его нужно обновить. В артефакт входят существующие RU/KK страницы, EN юридические документы, генератор, runtime-ресурсы, CNAME, robots/sitemap, 404, файл проверки Google и лицензии. Текст нормализуется в LF, бинарные ресурсы сохраняются без изменений. Отчёты, README, архитектурная справка, tools, tests и настройки разработки в сайт не копируются. `.nojekyll` остаётся в исходниках для текущей публикации из ветки; при прямой загрузке готового Pages-артефакта он не нужен.
+
+Целевые проверки: `python -B -m unittest discover -s tests -p "test_release_tools.py"` и `python tools/artifact_smoke.py <каталог-артефакта>`. Браузерная проверка использует уже применяемый Playwright; внешние запросы блокируются, форма работает только с mock-ответами.
+
+В существующий workflow Site quality добавлены Windows/Linux проверки release tools и подготовка артефакта. Публикационный job использует этот же артефакт только при push в main и после успешных generator, release_tools, quality и security. Pull request и ручной запуск готовят проверяемый артефакт без публикации. Для перехода с корня ветки на этот процесс требуется однократно выбрать **Settings → Pages → Source → GitHub Actions**. До переключения текущая публикация из ветки продолжает работать и ещё не ограничена новым артефактом. Локальные скрипты не изменяют настройки Pages, не запускают workflow и не выполняют commit/push/deploy.
+
 ---
 
 <p align="center">

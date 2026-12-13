@@ -18,6 +18,7 @@ APP = re.compile(r'data-default-app="[^"]*"')
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--write", action="store_true")
+    parser.add_argument("--skip-cache", action="store_true", help="Let prepare_release update versions once at the end")
     args = parser.parse_args()
     masters = {}
     for lang, name in MASTERS.items():
@@ -44,7 +45,7 @@ def main():
             dirty.append(str(path.relative_to(ROOT)))
             if args.write:
                 path.write_text(result, encoding="utf-8")
-    if args.write:
+    if args.write and not args.skip_cache:
         update_versions(("support.css","support.js"), write=True)
     print(("Updated" if args.write else "Different support fragments") + ": " + str(dirty))
     return bool(dirty) and not args.write
