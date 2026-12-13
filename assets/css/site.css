@@ -375,6 +375,24 @@ a:hover { text-decoration-thickness: .12em; }
 @media (min-width: 75rem) {
   .site-header--redesign .brand-lockup img.enot-brand-logo { inline-size: 180px; }
 }
+
+/* Shared shell: distinct generator navigation and aligned footer. */
+.site-header--redesign .site-nav .nav-link.nav-link--generator {
+  justify-content:center; background:var(--color-surface-blue); color:var(--color-primary); padding-inline:10px;
+}
+.site-header--redesign .site-nav .nav-link.nav-link--generator:hover { background:var(--color-surface-blue); text-decoration:underline; }
+.site-header--redesign .site-nav .nav-link.nav-link--generator[aria-current="page"] { background:var(--color-surface-warm); color:var(--color-primary); }
+.site-footer--redesign .footer-bottom__languages { margin-inline-start:auto; justify-content:flex-end; text-align:end; }
+.site-footer--redesign .footer-navigation > * { min-inline-size:0; }
+.site-footer--redesign .footer-links a { overflow-wrap:anywhere; }
+@media (min-width:64rem) {
+  .site-footer--redesign .footer-navigation { grid-template-columns:minmax(0,300px) minmax(0,max-content) minmax(0,max-content) minmax(0,max-content); justify-content:space-between; gap:clamp(16px,2.5vw,32px); }
+  .site-footer--redesign .footer-resources { justify-self:end; inline-size:fit-content; max-inline-size:min(100%,310px); }
+}
+@media (forced-colors:active) {
+  .site-header--redesign .site-nav .nav-link.nav-link--generator { border:1px solid LinkText; }
+  .site-header--redesign .site-nav .nav-link.nav-link--generator[aria-current="page"] { background:Highlight; color:HighlightText; }
+}
 /* pages.css */
 /* Stage 08.5: home page composition, using existing foundation and components. */
 .home-hero__copy { --stack-gap: var(--space-20); align-items: flex-start; }

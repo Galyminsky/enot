@@ -104,6 +104,35 @@ def main():
         assert not missing, "Missing resources:\n" + "\n".join(sorted(set(missing)))
         assert not errors, "Page errors:\n" + "\n".join(errors)
 
+        # Shared shell: back-to-top, navigation states and footer alignment.
+        for width in (390, 1440):
+            page.set_viewport_size({"width": width, "height": 780})
+            page.emulate_media(reduced_motion="reduce")
+            for path in ("", "kk/", "generator/", "en/privacy/"):
+                page.goto(BASE + path, wait_until="load")
+                top = page.locator(".site-back-top")
+                expect(top).to_be_hidden()
+                page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+                expect(top).to_be_visible()
+                assert top.evaluate("(el) => el.getBoundingClientRect().left < 30")
+                top.click()
+                expect(top).to_be_hidden()
+                assert page.evaluate("window.scrollY") == 0
+                assert page.evaluate("document.activeElement.matches('.site-header .brand-lockup')")
+                nav = page.locator(".site-nav .nav-link--generator")
+                expect(nav).to_have_css("background-color", "rgb(255, 242, 220)" if path == "generator/" else "rgb(232, 242, 255)")
+                assert page.evaluate("""() => {
+                    const b=document.querySelector('.footer-bottom').getBoundingClientRect();
+                    const l=document.querySelector('.footer-bottom__languages').getBoundingClientRect();
+                    return Math.abs(b.right-l.right)<2;
+                }"""), "Footer languages not aligned right"
+                assert page.evaluate("window.__cspViolations") == []
+            page.emulate_media(reduced_motion="no-preference")
+        for path in ("", "kk/"):
+            page.goto(BASE + path, wait_until="load")
+            expect(page.locator(".home-generator__badge")).to_have_count(2)
+            expect(page.locator(".home-generator")).to_have_css("background-color", "rgb(247, 249, 252)")
+
         # Real generator flows, using the same offline HTTPS routing and the actual CSP.
         g = ctx.new_page()
         g.set_viewport_size({"width": 1440, "height": 1100})
