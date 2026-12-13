@@ -49,7 +49,7 @@ test('A4 uses 12mm margins and 5mm cells, with minimum equation/word writing row
     const { doc } = fixture([type]);
     const vertical = pagesFor(doc).flatMap(p => p.ops).filter(o => o.kind === 'line' && o.x === o.x2 && o.y2 > o.y);
     assert.ok(vertical.length);
-    for (const o of vertical) assert.ok(o.y2 - o.y >= (type === 'equations' ? 4 : 6) * PAPER.cell - .001);
+    for (const o of vertical) assert.ok(o.y2 - o.y >= (type === 'equations' ? 4 : 8) * PAPER.cell - .001);
     const xs = [...new Set(vertical.map(o => o.x))].sort((a,b) => a-b);
     assert.ok(xs.some((x,i) => i && Math.abs(x - xs[i-1] - PAPER.cell) < .001));
   }
@@ -79,4 +79,55 @@ test('monochrome tokens are achromatic and do not change color sheets', () => {
     }
   }
   assert.deepEqual(pagesFor(doc), original);
+});
+
+
+test('approved A4 header preserves geometry, optional fields, long titles and solutions', () => {
+  const { doc } = fixture(['arithmetic']);
+  const projection=createProjection(doc,{mode:'worksheet'});
+  const build=(d=doc,opts=options,mode='worksheet',colorMode='color')=>buildPrintPages(d,mode==='worksheet'&&colorMode==='color'?projection:createProjection(d,{mode,colorMode}),opts,b=>b.type,()=> '')[0];
+  const p=build(), logo=p.ops.find(o=>o.kind==='logo'), title=p.ops.find(o=>o.kind==='text'&&o.size===26);
+  assert.equal(logo.w,150);assert.equal(logo.h,49);assert.equal(logo.y,PAPER.margin);assert.equal(title.weight,800);
+  const labels=p.ops.filter(o=>o.kind==='text'&&['Имя','Класс','Дата'].includes(o.value));
+  assert.equal(labels.length,3);assert.ok(labels.every(o=>o.size===9&&o.weight===700));
+  const rules=p.ops.filter(o=>o.kind==='line'&&o.y===o.y2&&o.color==='#8997a8');
+  assert.equal(rules.length,3);assert.ok(rules[0].x2-rules[0].x>288);
+  assert.ok(Math.abs(rules[2].x2-(PAPER.width-PAPER.margin))<.001);
+  const neutral=build(doc,options,'worksheet','monochrome');
+  const geometry=page=>page.ops.map(({color,stroke,mono,...op})=>op);
+  assert.deepEqual(geometry(neutral),geometry(p));
+  for(const opts of [{name:true,class:false,date:true},{name:false,class:true,date:false},{name:false,class:false,date:false}]){
+    const page=build(doc,opts);
+    assert.equal(page.ops.filter(o=>o.kind==='text'&&['Имя','Класс','Дата'].includes(o.value)).length,Object.values(opts).filter(Boolean).length);
+  }
+  const long={...doc,metadata:{...doc.metadata,title:'Длинное название рабочего листа для проверки переноса заголовка'}};
+  const lp=build(long),category=lp.ops.find(o=>o.kind==='text'&&o.value.includes('РАБОЧИЙ ЛИСТ'));
+  assert.ok(lp.ops.filter(o=>o.kind==='text'&&o.size===26).length>1);
+  assert.ok(lp.ops.filter(o=>o.kind==='text'&&o.size===26).every(o=>o.y<category.y));
+  const solution=build(doc,options,'solutions');
+  assert.ok(!solution.ops.some(o=>o.kind==='text'&&['Имя','Класс','Дата'].includes(o.value)));
+});
+
+test('word rows pair only adjacent short tasks and use 8/10 or 12/14 grid rows',()=>{
+  for(const difficulty of ['EASY','HARD']){
+    const {env}=environment();let {doc}=fixture([]);
+    doc=add(doc,'shopping',env,{difficulty,count:5,scenario:'mixed'});
+    const projection=createProjection(doc,{mode:'worksheet'});
+    const statements=['Купили 2 ручки по 5 тенге. Сколько заплатили?','Купили 3 ручки по 5 тенге. Сколько заплатили?', 'Длинное условие задачи. '.repeat(12), 'Купили 4 ручки по 5 тенге. Сколько заплатили?', 'Купили 5 ручек по 5 тенге. Сколько заплатили?'];
+    const run=ss=>{
+      const proj={...projection,blocks:projection.blocks.map(b=>({...b,tasks:b.tasks.map((t,i)=>({...t,statement:ss[i]}))}))};
+      const pages=buildPrintPages(doc,proj,options,b=>b.type,()=> '');
+      assert.deepEqual(pages.flatMap(p=>p.taskNumbers),[1,2,3,4,5]);
+      return pages;
+    };
+    const check=pages=>{
+      const grids=pages.flatMap(p=>p.ops.filter(o=>o.kind==='line'&&o.x===o.x2&&o.y2>o.y));
+      const counts=[...new Set(grids.map(o=>Math.round((o.y2-o.y)/PAPER.cell)))].sort((a,b)=>a-b);
+      assert.deepEqual(counts,difficulty==='HARD'?[10,14]:[8,12]);
+      const full=grids.filter(o=>Math.round((o.y2-o.y)/PAPER.cell)===(difficulty==='HARD'?10:8));
+      assert.ok(full.some(o=>o.x>PAPER.width/2));
+    };
+    check(run(statements));
+    check(run(Array.from({length:5},(_,i)=>'Купили '+(i+1)+' ручек по 5 тенге. Сколько заплатили?')));
+  }
 });

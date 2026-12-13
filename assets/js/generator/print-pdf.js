@@ -1,4 +1,4 @@
-import { PAPER, paintPrintSheet } from './print-layout.js';
+import { PAPER, paintPrintSheet } from './print-layout.js?v=94b9630f09f6';
 // Lossless 300-dpi image PDF: no external requests, packages, fonts or PDF services.
 // The browser's print route remains vector-based. Only one raster page is held at a time.
 const encoder=new TextEncoder();
