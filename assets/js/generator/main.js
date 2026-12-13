@@ -1,3 +1,5 @@
+import { buildPrintPages, renderPrintSheet } from './print-layout.js';
+import { createPrintPdf } from './print-pdf.js';
 import { createDocument, applyCommand, createProjection, createDraftStore } from './document/index.js';
 import { arithmeticCapacity } from './core/arithmetic.js';
 import { comparisonCapacity, MAX_COMPARISON_BLOCK_SIZE } from './core/comparison.js';
@@ -30,6 +32,7 @@ const levels = { TEST: 'Начальная', EASY: 'Лёгкая', NORMAL: 'Ср
 const families = { arithmetic: 'Арифметика', comparison: 'Сравнение', fractions: 'Дроби', equations: 'Уравнения', movement: 'Движение', geometry: 'Геометрия', shopping: 'Покупки', work: 'Работа' };
 const ops = { addition: 'Сложение', subtraction: 'Вычитание', multiplication: 'Умножение', division: 'Деление' };
 const formats = { result: 'Найти результат', 'missing-operand': 'Пропущенное число', mixed: 'Смешанный' };
+const fractionHeadings = { 'identify-fraction':'Запиши закрашенную часть', numerator:'Запиши числитель', denominator:'Запиши знаменатель', compare:'Сравни дроби', reduce:'Сократи дроби', addition:'Сложи дроби', subtraction:'Вычти дроби', 'to-mixed-number':'Выдели целую часть', mixed:'Выполни задания с дробями' };
 const fractionNames = { mixed: 'Смешанные', 'identify-fraction': 'Определить дробь', numerator: 'Числитель', denominator: 'Знаменатель', compare: 'Сравнить дроби', reduce: 'Сократить дробь', addition: 'Сложение дробей', subtraction: 'Вычитание дробей', 'to-mixed-number': 'Выделить целую часть' };
 const scenarios = { mixed: 'Смешанные', DISTANCE: 'Расстояние', SPEED: 'Скорость', TIME: 'Время', MEETING: 'Встречное движение', OPPOSITE_DIRECTIONS: 'Противоположное движение', CATCH_UP: 'Вдогонку', SQUARE_PERIMETER: 'Периметр квадрата', SQUARE_AREA: 'Площадь квадрата', RECTANGLE_AREA: 'Площадь прямоугольника', RECTANGLE_SIDE_BY_AREA: 'Сторона по площади', SQUARE_SIDE_BY_PERIMETER: 'Сторона квадрата по периметру', RECTANGLE_PERIMETER: 'Периметр прямоугольника', RECTANGLE_SIDE_BY_PERIMETER: 'Сторона по периметру', SQUARE_AREA_FROM_PERIMETER: 'Площадь квадрата по периметру', RECTANGLE_AREA_FROM_PERIMETER: 'Площадь по периметру', RECTANGLE_PERIMETER_FROM_AREA: 'Периметр по площади', ENLARGED_SQUARE_AREA: 'Увеличение площади квадрата', REDUCED_RECTANGLE_PERIMETER: 'Уменьшение периметра', COMPARE_RECTANGLE_AREAS: 'Сравнение площадей', RECTANGLE_AREA_INCREASE: 'Увеличение площади', COST: 'Стоимость', PRICE: 'Цена', QUANTITY: 'Количество', CHANGE: 'Сдача', TOTAL: 'Общая стоимость', REMAINDER: 'Остаток', VOLUME: 'Объём работы', PRODUCTIVITY: 'Производительность', JOINT_PRODUCTIVITY: 'Совместная производительность', JOINT_WORK: 'Совместная работа', JOINT_TIME: 'Время совместной работы', REMAINING: 'Оставшаяся работа' };
 const eqNames = { mixed: 'Смешанные', X_PLUS_A: 'x + a = b', A_PLUS_X: 'a + x = b', X_MINUS_A: 'x − a = b', A_MINUS_X: 'a − x = b', ADD_RESULT: 'x = a + b', SUBTRACT_RESULT: 'x = a − b', X_TIMES_A: 'x × a = b', A_TIMES_X: 'a × x = b', MULTIPLY_RESULT: 'x = a × b', X_DIV_A: 'x ÷ a = b', A_DIV_X: 'a ÷ x = b', DIVIDE_RESULT: 'x = a ÷ b' };
@@ -46,10 +49,9 @@ const pageLabel = n => plural(n, 'страница', 'страницы', 'стр
 const defaults = t => ({ difficulty: 'EASY', count: isWord(t) ? 2 : 6, ...(t === 'arithmetic' ? { operation: 'addition', format: 'result' } : t === 'fractions' ? { type: 'mixed' } : t === 'equations' ? { template: 'mixed' } : isWord(t) ? { scenario: 'mixed' } : {}) });
 const UI_MAX_BLOCK_TASKS = 100, UI_MAX_DOCUMENT_TASKS = 500;
 const store = createDraftStore(), key = 'enot.generator.active.v1', dlg = $('gen-dialog');
-const initialOptions = () => ({ name: true, date: true, example: false, layout: 'auto' });
+const initialOptions = () => ({ name: true, class: true, date: true, example: false, layout: 'auto' });
 let doc, expanded, page = 0, zoom = 75, mobileView = 'constructor', failed = false, errorText = '', storageError = '', layoutError = '', pages = [], pageSets = {}, options = initialOptions(), dialogState;
-const measureHost = make('div', 'gen-measure-host');
-document.body.append(measureHost);
+let exporting = false;
 const identity = () => ({ documentId: doc.id, expectedRevision: doc.revision });
 function persist() {
     const r = store.save(doc);
@@ -139,6 +141,7 @@ function syncSettings() {
     $('sheet-title').value = doc.metadata.title;
     $('layout').value = options.layout;
     $('show-name').checked = options.name;
+    $('show-class').checked = options.class;
     $('show-date').checked = options.date;
     $('show-example').checked = options.example;
     $('settings-summary').replaceChildren(make('span', '', 'Название листа'), make('strong', '', doc.metadata.title || 'Без названия'), make('span', '', `Язык: Русский · Компоновка: ${options.layout === 'single' ? 'Одна страница А4' : 'Автоматически'}`), btn('Настроить документ', 'settings', 'gen-button gen-full'));
@@ -330,51 +333,7 @@ function view() {
     return doc.settings.mode !== 'worksheet' ? 'solutions' : doc.settings.colorMode;
 }
 function heading(b) {
-    return b.type === 'arithmetic' ? `Выполни ${ops[b.params.operation].toLowerCase()}` : b.type === 'comparison' ? 'Сравни числа и выражения' : b.type === 'fractions' ? 'Выполни задания с дробями' : b.type === 'equations' ? 'Реши уравнения' : 'Реши задачи: ' + families[b.type].toLowerCase();
-}
-function paper(v) {
-    const s = make('article', 'gen-paper' + (v === 'monochrome' ? ' gen-paper-mono' : '') + (v === 'solutions' ? ' gen-paper-solutions' : ''));
-    const logo = make('img');
-    logo.src = '/assets/images/illustrations/enot-kids-logo.webp';
-    logo.alt = 'enot.kids';
-    logo.width = 768;
-    logo.height = 262;
-    s.append(append(make('div', 'gen-paper-head'), make('strong', '', v === 'solutions' ? 'ОТВЕТЫ И РЕШЕНИЯ' : 'РАБОЧИЙ ЛИСТ'), logo), make('h3', '', doc.metadata.title || 'Математические задания'));
-    const info = make('div', 'gen-student');
-    if (v !== 'solutions') {
-        if (options.name)
-            info.append(make('span', '', 'Имя ____________________'));
-        if (options.date)
-            info.append(make('span', '', 'Дата __________'));
-    }
-    s.append(info, make('div', 'gen-paper-body'), append(make('div', 'gen-paper-foot'), make('span', '', 'enot.kids'), make('span', 'gen-sheet-page', '1 / 1')));
-    return s;
-}
-function taskNode(t, type, v) {
-    const c = append(make('div'), make('p', '', t.statement.replaceAll('□', '____')));
-    if (t.diagram) {
-        const dia = make('div', 'gen-diagram');
-        dia.setAttribute('aria-label', `Закрашено ${t.diagram.shadedParts} из ${t.diagram.totalParts} частей`);
-        for (let i = 0; i < t.diagram.totalParts; i++)
-            dia.append(make('span', i < t.diagram.shadedParts ? 'filled' : ''));
-        c.append(dia);
-    }
-    if (v === 'solutions') {
-        c.append(make('p', 'gen-answer', 'Ответ: ' + t.answer));
-        for (const step of t.steps || []) {
-            const text = typeof step === 'string' ? step : [step.expression, step.explanation].filter(Boolean).join(' · ');
-            if (text)
-                c.append(make('p', 'gen-solution-step', text));
-        }
-    }
-    else if (isWord(type))
-        c.append(make('div', 'gen-writing'), make('p', '', 'Ответ: __________________________'));
-    else if (type === 'equations' || type === 'fractions')
-        c.append(make('p', '', '________________'));
-    return append(make('div', 'gen-task'), make('b', '', `${t.number}.`), c);
-}
-function groupNode(b, i, continued, v) {
-    return append(make('section', 'gen-paper-group' + (isWord(b.type) || v === 'solutions' ? ' gen-long' : '')), make('h4', '', `${i + 1}. ${heading(b)}${continued ? ' (продолжение)' : ''}`));
+    return b.type === 'arithmetic' ? `Выполни ${ops[b.params.operation].toLowerCase()}` : b.type === 'comparison' ? 'Сравни числа и выражения' : b.type === 'fractions' ? fractionHeadings[b.params.type] : b.type === 'equations' ? 'Реши уравнения' : 'Реши задачи: ' + families[b.type].toLowerCase();
 }
 function exampleFor(b) {
     const candidates = { addition: [[2, 3, 5], [1, 6, 7]], subtraction: [[7, 2, 5], [9, 3, 6]], multiplication: [[2, 3, 6], [3, 4, 12]], division: [[6, 2, 3], [12, 3, 4]] };
@@ -390,45 +349,10 @@ function exampleFor(b) {
 function measurePages(v) {
     if (doc.blocks.reduce((n, b) => n + b.tasks.length, 0) > UI_MAX_DOCUMENT_TASKS)
         throw Error('LAYOUT_LIMIT');
-    const projection = createProjection(doc, profile(v)), showExample = options.example && v !== 'solutions', result = [];
-    if (!doc.blocks.length)
-        return result;
-    let sheet, body, group;
-    const newPage = () => {
-        sheet = paper(v);
-        measureHost.replaceChildren(sheet);
-        body = sheet.querySelector('.gen-paper-body');
-        result.push(sheet);
-    };
-    newPage();
-    for (const [i, b] of doc.blocks.entries()) {
-        group = groupNode(b, i, false, v);
-        body.append(group);
-        if (showExample)
-            group.append(make('p', 'gen-example', 'Пример решения: ' + exampleFor(b)));
-        for (const [j, t] of projection.blocks[i].tasks.entries()) {
-            const node = taskNode(t, b.type, v);
-            group.append(node);
-            if (body.scrollHeight > body.clientHeight + 1) {
-                node.remove();
-                if (!group.querySelector('.gen-task'))
-                    group.remove();
-                if (!body.children.length)
-                    throw Error('TASK_TOO_TALL');
-                newPage();
-                group = groupNode(b, i, j > 0, v);
-                body.append(group);
-                if (showExample && j === 0)
-                    group.append(make('p', 'gen-example', 'Пример решения: ' + exampleFor(b)));
-                group.append(node);
-                if (body.scrollHeight > body.clientHeight + 1)
-                    throw Error('TASK_TOO_TALL');
-            }
-        }
-    }
-    measureHost.replaceChildren();
-    result.forEach((s, i) => s.querySelector('.gen-sheet-page').textContent = `${i + 1} / ${result.length}`);
-    return result;
+    return buildPrintPages(doc, createProjection(doc, profile(v)), options, heading, exampleFor);
+}
+function paper(page) {
+    return append(make('article', 'gen-paper gen-paper-editorial'), renderPrintSheet(page));
 }
 function renderPreview() {
     layoutError = '';
@@ -442,14 +366,14 @@ function renderPreview() {
     }
     catch {
         layoutError = 'Не удалось разместить задания на листе. Уменьшите объём документа.';
-        measureHost.replaceChildren();
+
     }
     showPage();
     status();
 }
 function showPage() {
     const slot = $('paper-slot');
-    slot.replaceChildren(pages.length ? pages[page].cloneNode(true) : make('p', 'gen-empty', 'Предпросмотр появится после добавления заданий.'));
+    slot.replaceChildren(pages.length ? paper(pages[page]) : make('p', 'gen-empty', 'Предпросмотр появится после добавления заданий.'));
     slot.dataset.zoom = String(zoom);
     $('zoom-label').textContent = mobileView === 'preview' && zoom === 75 ? 'По ширине' : `${zoom}%`;
     $('page-number').textContent = pages.length ? `${page + 1} из ${pages.length}` : '0 из 0';
@@ -486,8 +410,8 @@ function openPrint(pdf) {
         return;
     }
     if (pdf)
-        body.append(make('p', 'gen-print-note', 'PDF сохраняется через системный диалог печати: выберите «Сохранить как PDF».'));
-    dialog(pdf ? 'Скачать PDF' : 'Печать документа', 'Выберите нужные версии рабочего листа.', body, [btn('Отмена', 'close'), btn(pdf ? 'Открыть сохранение PDF' : 'Печать', 'confirm-print', 'gen-button gen-primary')]);
+        body.append(make('p', 'gen-print-note', 'PDF будет скачан на устройство. Формат А4, 300 dpi.'));
+    dialog(pdf ? 'Скачать PDF' : 'Печать документа', 'Выберите нужные версии рабочего листа.', body, [btn('Отмена', 'close'), btn(pdf ? 'Скачать PDF' : 'Печать', 'confirm-print', 'gen-button gen-primary')]);
     printSelection();
 }
 function printSelection() {
@@ -495,16 +419,34 @@ function printSelection() {
     dlg.querySelector('.gen-dialog-footer span').textContent = `Выбрано: ${pageLabel(n)}`;
     dlg.querySelector('[data-action="confirm-print"]').disabled = n === 0;
 }
-function printSelected() {
-    const area = $('print-area');
-    area.replaceChildren();
-    for (const input of dlg.querySelectorAll('input:checked'))
-        for (const p of dialogState.sets[input.value])
-            area.append(append(make('div', 'gen-print-sheet'), p.cloneNode(true)));
-    if (!area.children.length)
+async function printSelected() {
+    if (exporting || failed || layoutError || dialogState?.kind !== 'print') return;
+    const chosen = [...dlg.querySelectorAll('input:checked')].flatMap(input => dialogState.sets[input.value]);
+    if (!chosen.length) return;
+    if (!dialogState.pdf) {
+        const area = $('print-area');
+        area.replaceChildren(...chosen.map(p => append(make('div','gen-print-sheet'), paper(p))));
+        dlg.close();
+        window.print();
         return;
-    dlg.close();
-    window.print();
+    }
+    exporting = true;
+    const controls = [...dlg.querySelectorAll('button,input')];
+    controls.forEach(c=>c.disabled=true);
+    const statusLine = dlg.querySelector('.gen-dialog-footer span');
+    try {
+        const blob = await createPrintPdf(chosen, (i,n)=> { statusLine.textContent=`Формируем PDF: ${i} из ${n}`; });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href=url; a.download=(doc.metadata.title.trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,100)||'Рабочий лист')+'.pdf';
+        document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+        dlg.close();
+    } catch(e) {
+        console.error('PDF export failed',e);
+        dialogError('Не удалось скачать PDF. Повторите попытку или используйте печать.');
+    } finally {
+        exporting=false;controls.forEach(c=>c.disabled=false);if(dlg.open)printSelection();
+    }
 }
 function change(e) {
     const el = e.target, card = el.closest('[data-block]');
@@ -512,8 +454,8 @@ function change(e) {
         command('updateMetadata', { title: el.value });
         return;
     }
-    if (['layout', 'show-name', 'show-date', 'show-example'].includes(el.id)) {
-        options[{ 'layout': 'layout', 'show-name': 'name', 'show-date': 'date', 'show-example': 'example' }[el.id]] = el.type === 'checkbox' ? el.checked : el.value;
+    if (['layout', 'show-name', 'show-class', 'show-date', 'show-example'].includes(el.id)) {
+        options[{ 'layout': 'layout', 'show-name': 'name', 'show-class': 'class', 'show-date': 'date', 'show-example': 'example' }[el.id]] = el.type === 'checkbox' ? el.checked : el.value;
         persist();
         syncSettings();
         renderPreview();
@@ -551,6 +493,7 @@ function change(e) {
     }
 }
 function click(e) {
+    if(exporting)return;
     const el = e.target.closest('button');
     if (!el)
         return;
@@ -709,5 +652,7 @@ document.addEventListener('click', e => {
 });
 window.addEventListener('afterprint', () => $('print-area').replaceChildren());
 matchMedia('(max-width:850px)').addEventListener('change', renderBlocks);
+dlg.addEventListener('cancel', e=>{if(exporting)e.preventDefault();});
+await Promise.all([document.fonts.load('400 14px Nunito'),document.fonts.load('600 14px Nunito'),document.fonts.load('700 22px Nunito')]);
 await document.fonts.ready;
 start();

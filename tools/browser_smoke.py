@@ -109,7 +109,8 @@ def main():
         g.set_viewport_size({"width": 1440, "height": 1100})
         g.on("pageerror", lambda e: errors.append(str(e)))
         g.goto(BASE + "generator/", wait_until="load")
-        expect(g.locator("#paper-slot .gen-task")).to_have_count(6)
+        expect(g.locator("#paper-slot .gen-sheet-svg")).to_be_visible()
+        expect(g.locator("#paper-slot .gen-sheet-svg")).to_have_attribute("aria-label", "Рабочий лист: 6 заданий")
 
         def snapshot():
             return g.evaluate("""() => {
@@ -171,6 +172,15 @@ def main():
             checked.uncheck()
         expect(g.locator('#gen-dialog [data-action="confirm-print"]')).to_be_disabled()
         g.keyboard.press('Escape')
+        g.locator('[data-view="color"]').click()
+        expect(g.locator('#paper-slot .gen-sheet-svg text').filter(has_text='Класс')).to_have_count(1)
+        g.locator('[data-action="pdf"]').click()
+        with g.expect_download(timeout=120000) as downloaded:
+            g.locator('#gen-dialog [data-action="confirm-print"]').click()
+        pdf = downloaded.value.path().read_bytes()
+        assert pdf.startswith(b'%PDF-1.4') and pdf.rstrip().endswith(b'%%EOF')
+        assert b'/Width 2480 /Height 3508' in pdf, 'PDF physical resolution changed'
+        expect(g.locator('#gen-dialog')).to_be_hidden()
         g.locator('.gen-mobile-tabs [data-action="constructor"]').click()
         g.locator('.gen-management [data-action="new"]').click()
         g.locator('#gen-dialog [data-action="confirm-new"]').click()
