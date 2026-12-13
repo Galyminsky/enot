@@ -104,6 +104,83 @@ def main():
         assert not missing, "Missing resources:\n" + "\n".join(sorted(set(missing)))
         assert not errors, "Page errors:\n" + "\n".join(errors)
 
+        # Real generator flows, using the same offline HTTPS routing and the actual CSP.
+        g = ctx.new_page()
+        g.set_viewport_size({"width": 1440, "height": 1100})
+        g.on("pageerror", lambda e: errors.append(str(e)))
+        g.goto(BASE + "generator/", wait_until="load")
+        expect(g.locator("#paper-slot .gen-task")).to_have_count(6)
+
+        def snapshot():
+            return g.evaluate("""() => {
+                const active = JSON.parse(localStorage.getItem('enot.generator.active.v1'));
+                return JSON.parse(localStorage.getItem('enot.generator.draft.' + active.id));
+            }""")
+
+        def add_family(family, word_type=None):
+            g.locator('[data-action="add"]').click()
+            g.locator(f'#gen-dialog [data-family="{family}"]').click()
+            if word_type:
+                g.locator('#gen-dialog [name="wordType"]').select_option(word_type)
+            g.locator('#gen-dialog [data-action="confirm-block"]').click()
+            expect(g.locator("#gen-dialog")).to_be_hidden()
+
+        for family in ("comparison", "fractions", "equations"):
+            add_family(family)
+        for word_type in ("movement", "geometry", "shopping", "work"):
+            add_family("movement", word_type)
+        source = snapshot()
+        assert len(source["blocks"]) == 8
+        assert {b["type"] for b in source["blocks"]} == {
+            "arithmetic", "comparison", "fractions", "equations", "movement", "geometry", "shopping", "work"}
+        for mode in ("monochrome", "solutions", "color"):
+            g.locator(f'[data-view="{mode}"]').click()
+            assert snapshot()["blocks"] == source["blocks"], "Preview regenerated math"
+        g.locator('#sheet-title').fill('Проверочный лист')
+        g.locator('#sheet-title').press('Tab')
+        assert snapshot()["blocks"] == source["blocks"], "Title changed math"
+        g.locator('[data-action="menu"]').first.click()
+        g.locator('.gen-menu [data-action="duplicate"]').click()
+        copied = snapshot()
+        assert len(copied["blocks"]) == 9
+        assert copied["blocks"][0]["id"] != copied["blocks"][1]["id"]
+        assert copied["blocks"][0]["generation"]["seed"] != copied["blocks"][1]["generation"]["seed"]
+        g.locator('[data-action="menu"]').first.click()
+        g.locator('.gen-menu [data-action="down"]').click()
+        assert snapshot()["blocks"][0]["id"] == copied["blocks"][1]["id"]
+        g.locator('[data-action="menu"]').first.click()
+        g.locator('.gen-menu [data-action="remove"]').click()
+        assert snapshot()["blocks"] == source["blocks"]
+        g.locator('[data-action="variant"]').click()
+        variant = snapshot()
+        assert variant["id"] != source["id"] and len(variant["blocks"]) == 8
+        g.reload(wait_until="load")
+        expect(g.locator('#block-count')).to_have_text('8 блоков')
+        assert snapshot() == variant
+        g.locator('#layout').select_option('single')
+        expect(g.locator('#gen-status')).to_contain_text('не помещаются')
+        expect(g.locator('[data-action="pdf"]')).to_be_disabled()
+        g.locator('#layout').select_option('auto')
+        expect(g.locator('[data-action="pdf"]')).to_be_enabled()
+        g.set_viewport_size({"width":390,"height":844})
+        g.locator('.gen-mobile-tabs [data-action="preview"]').click()
+        expect(g.locator('#paper-slot .gen-paper')).to_be_visible()
+        g.locator('[data-action="pdf"]').click()
+        expect(g.locator('#gen-dialog')).to_be_visible()
+        for checked in g.locator('#gen-dialog input:checked').all():
+            checked.uncheck()
+        expect(g.locator('#gen-dialog [data-action="confirm-print"]')).to_be_disabled()
+        g.keyboard.press('Escape')
+        g.locator('.gen-mobile-tabs [data-action="constructor"]').click()
+        g.locator('.gen-management [data-action="new"]').click()
+        g.locator('#gen-dialog [data-action="confirm-new"]').click()
+        expect(g.locator('#block-count')).to_have_text('0 блоков')
+        expect(g.locator('[data-action="pdf"]')).to_be_disabled()
+        assert g.evaluate("window.__cspViolations") == [], "Generator CSP violation"
+        assert not errors, "Generator page errors: " + str(errors)
+        g.close()
+        print("Generator flows: eight families, immutable preview, blocks, variants, draft restore, overflow, mobile and export selection passed.")
+
         for width, path in ((390, ""), (1440, "kk/schetenot/"), (390, "en/privacy/")):
             page.set_viewport_size({"width": width, "height": 780})
             page.goto(BASE + path, wait_until="load")

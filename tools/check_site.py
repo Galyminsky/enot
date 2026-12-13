@@ -158,7 +158,9 @@ def main():
             if tag == "style" or (tag == "script" and
                     attrs.get("type") != "application/ld+json" and
                     not attrs.get("src", "").startswith("/assets/js/support.js?") and
-                    attrs.get("src") != ANALYTICS_SRC):
+                    attrs.get("src") != ANALYTICS_SRC and
+                    not (rel.as_posix() == "generator/index.html" and attrs.get("type") == "module" and
+                         attrs.get("src", "").split("?")[0] == "/assets/js/generator/main.js")):
                 fail(rel, "unexpected executable script or inline stylesheet")
             if tag == "a" and attrs.get("target") == "_blank" and "noopener" not in attrs.get("rel", "").split():
                 fail(rel, "new-tab link missing noopener")
