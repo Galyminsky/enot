@@ -195,7 +195,7 @@ function header(doc,options,measure,solutions,mono) {
             const labelWidths=fields.map(([s])=>measure(s,11)), spare=C-labelWidths.reduce((a,b)=>a+b,0)-7*(fields.length*2-1), weights=fields.reduce((n,[,w])=>n+w,0);
             let x=M;
             fields.forEach(([s,w],i)=>{ops.push(txt(s,x,y+12,11,400,MUTED));x+=labelWidths[i]+7;const len=spare*w/weights;ops.push(line(x,y+15,x+len,y+15));x+=len+7;});
-            y+=16+14;
+            y+=16+22;
         }
     }
     return {ops,y};
