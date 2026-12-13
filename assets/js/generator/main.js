@@ -436,7 +436,7 @@ function openPrint(pdf) {
 }
 function printSelection() {
     const selected = [...dlg.querySelectorAll('input:checked')], n = selected.reduce((sum, e) => sum + dialogState.sets[e.value].length, 0);
-    dlg.querySelector('.gen-dialog-footer span').textContent = `Выбрано: ${pageLabel(n)}`;
+    dlg.querySelector('.gen-dialog-footer span').textContent = `Выбрано: ${pageLabel(n)}` + (dialogState.pdf && n >= 40 ? ' · Большой PDF может формироваться несколько минут.' : '');
     dlg.querySelector('[data-action="confirm-print"]').disabled = n === 0;
 }
 async function printSelected() {
@@ -460,6 +460,8 @@ async function printSelected() {
         const a = document.createElement('a');
         a.href=url; a.download=(doc.metadata.title.trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,100)||'Рабочий лист')+'.pdf';
         document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+        // Only a generic export event; no worksheet title, content or document ID.
+        try { window.goatcounter?.count?.({path:'generator-pdf-export',title:'Generator PDF export',event:true}); } catch { /* Analytics must not affect export. */ }
         dlg.close();
     } catch(e) {
         console.error('PDF export failed',e);
