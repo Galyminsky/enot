@@ -58,6 +58,11 @@
       } else {
         const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload),signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
         const result=await response.json();if(!response.ok||result.success!==true)throw new Error('Submission not confirmed');
+        // Count only confirmed live submissions, using static page/language labels.
+        const analyticsPage=document.querySelector('script[data-enot-page]')?.dataset.enotPage;
+        try {
+          if(analyticsPage)window.goatcounter?.count?.({path:`support-sent/${analyticsPage}/${document.documentElement.lang}`,title:'Support sent',event:true,referrer:''});
+        } catch (_) { /* Analytics must not affect a confirmed submission. */ }
       }
       reset();form.hidden=true;success.hidden=false;confirmation.textContent=live?copy.success:copy.preview;if(dialog.open){confirmation.focus({preventScroll:true});dialog.scrollTop=0;}
     } catch (_) {announce(copy.error,true);if(dialog.open)status.scrollIntoView({block:'nearest'});}

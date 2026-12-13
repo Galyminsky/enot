@@ -5,6 +5,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit, unquote
 import json
+import argparse
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -121,6 +122,10 @@ def verify_navigation(path, page, lang):
 
 
 def main():
+    global ROOT
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=ROOT, help="Validate a prepared artifact instead of the source checkout")
+    ROOT = parser.parse_args().root.resolve()
     paths = sorted(ROOT.rglob("index.html")) + [ROOT / "404.html"]
     paths = [p for p in paths if ".git" not in p.parts and "node_modules" not in p.parts]
     pages = {p.resolve(): Page(p.resolve()) for p in paths}

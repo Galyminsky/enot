@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate or synchronize cache versions with Git blob IDs, for all runtime CSS/JS.
+"""Validate or synchronize cache versions with canonical LF Git blob IDs.
 SHA-1 here is a non-security cache identifier, not a signature or integrity check.
 """
 from hashlib import sha1
@@ -12,10 +12,12 @@ ROOT=Path(__file__).resolve().parents[1]
 ASSETS={"site.css":"assets/css/site.css","v2.css":"assets/css/v2.css",
         "support.css":"assets/css/support.css","support.js":"assets/js/support.js",
         "reviews.css":"assets/css/reviews.css",
+        "teachers.css":"assets/css/teachers.css",
+        "teacher-checked.css":"assets/css/teacher-checked.css",
         "generator.css":"assets/css/generator.css","main.js":"assets/js/generator/main.js"}
 
 def digest(path):
-    data=path.read_bytes()
+    data=path.read_bytes().replace(b"\r\n",b"\n")
     return sha1(b"blob "+str(len(data)).encode("ascii")+b"\0"+data,usedforsecurity=False).hexdigest()[:12]
 
 def update_versions(names=None, write=False):
