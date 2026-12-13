@@ -69,3 +69,15 @@
 .home-generator .button,.generator-context .button{align-self:flex-start}.generator-context .stack{--stack-gap:16px}
 @media(min-width:64rem){.home-generator .split{grid-template-columns:minmax(0,552fr) minmax(0,600fr);gap:48px}.home-generator .home-generator__art{grid-column:2;grid-row:1}.home-generator .home-generator__copy{grid-column:1;grid-row:1}}
 @media(max-width:47.999rem){.home-generator .button{width:100%}}
+
+/* Home: consistent section rhythm and a separate generator introduction. */
+.home-hero.section--hero{padding-block-end:var(--space-32)}
+.home-generator{background:var(--color-surface);padding-block:var(--section-space)}
+.home-generator__badges{display:flex;flex-wrap:wrap;align-items:center;gap:8px;align-self:flex-start}
+.home-generator__badge{display:inline-flex;align-items:center;min-width:0;padding:7px 12px;border-radius:10px;background:var(--color-surface-blue);color:var(--color-primary);font-size:var(--caption-size);font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.home-generator__badge--warm{background:var(--color-surface-warm)}
+.home-principles+.enot-reviews{border-block-start:1px solid var(--color-border)}
+.enot-reviews+.home-story{border-block-start:1px solid var(--color-border)}
+@media(min-width:48rem){.home-hero.section--hero{padding-block-end:var(--space-40)}}
+@media(min-width:64rem){.home-hero.section--hero{padding-block-end:var(--space-48)}.home-generator{padding-block:var(--space-56)}}
+@media(forced-colors:active){.home-generator__badge{border:1px solid CanvasText}}

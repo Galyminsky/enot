@@ -64,3 +64,20 @@
     finally {clearTimeout(timer);pending=false;fields.forEach(el=>el.disabled=false);submit.disabled=false;submit.textContent=copy.send;form.removeAttribute('aria-busy');}
   });
 })();
+
+/* Shared back-to-top control, independent of the support form. */
+(() => {
+  'use strict';
+  const labels={ru:'Наверх',kk:'Жоғарыға',en:'Back to top'};
+  const label=labels[document.documentElement.lang]||labels.ru;
+  const control=document.createElement('button');
+  control.type='button';control.className='site-back-top';control.hidden=true;
+  control.setAttribute('aria-label',label);control.title=label;
+  document.body.append(control);
+  function sync(){const hidden=window.scrollY<400;if(control.hidden!==hidden)control.hidden=hidden;}
+  window.addEventListener('scroll',sync,{passive:true});sync();
+  control.addEventListener('click',()=>{
+    document.querySelector('.site-header .brand-lockup')?.focus({preventScroll:true});
+    window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  });
+})();
