@@ -125,7 +125,7 @@ function numericTokens(statement,answerWidth=38) {
     const [a,b]=statement.split(marker);
     return [a.trim(),blank(marker==='?'?22:answerWidth),b.trim()].filter(t=>t!=='');
 }
-function taskLayout(task,block,width,measure,solutions,mono) {
+function taskLayout(task,block,width,measure,solutions,mono,columns=1) {
     const ops=[],m=task.math, type=block.type, number=task.number+'.';
     const numWidth=Math.max(20,measure(number,10)+2), start=numWidth+6;
     const mark=(y=14)=>ops.push(txt(number,0,y,10,400,MUTED));
@@ -165,13 +165,12 @@ function taskLayout(task,block,width,measure,solutions,mono) {
     }
     // Word problems reserve writing space directly beneath their statement.
     let h=textRows(ops,number+'  '+task.statement,0,0,width,measure,12)+7;
-    h+=grid(ops,0,h,width,block.params.difficulty==='HARD'?8:6,mono);
+    h+=grid(ops,0,h,width,(columns===2?12:8)+(block.params.difficulty==='HARD'?2:0),mono);
     h+=7;ops.push(txt('Ответ:',0,h+10,10,400,MUTED),line(36,h+13,width,h+13));
     return {ops,h:h+18};
 }
 function columnsFor(tasks,b,measure,solutions,mono) {
     let max=solutions?(words.has(b.type)||b.type==='fractions'?1:b.type==='equations'?2:3):b.type==='arithmetic'||b.type==='comparison'?3:2;
-    if(words.has(b.type)&&!solutions&&tasks.some(t=>wrap(t.statement,(C-G)/2,measure,12).length>5))max=1;
     for(let columns=max;columns>=1;columns--) {
         const width=(C-G*(columns-1))/columns;
         const layouts=tasks.map(t=>taskLayout(t,b,width,measure,solutions,mono));
@@ -179,24 +178,30 @@ function columnsFor(tasks,b,measure,solutions,mono) {
     }
     throw Error('TASK_TOO_WIDE');
 }
+// A4 print master: Figma 1220:5877 / 1220:5897. All offsets in PDF points.
 function header(doc,options,measure,solutions,mono) {
-    const ops=[],accent=mono?MUTED:BLUE,title=doc.metadata.title||'Математические задания';
-    ops.push(txt('МАТЕМАТИКА  /  '+(solutions?'ОТВЕТЫ И РЕШЕНИЯ':'РАБОЧИЙ ЛИСТ'),M,M+8,9,700,accent));
-    const titleHeight=textRows(ops,title,M,M+15,C-126,measure,22,800);
-    ops.push({kind:'logo',x:W-M-112,y:M,w:112,h:37.33,mono});
-    let y=M+Math.max(43,15+titleHeight)+10;
-    ops.push(line(M,y,W-M,y,accent,.8));
-    y+=14;
+    const ops=[],accent=mono?'#555555':BLUE,title=doc.metadata.title||'Математические задания';
+    const titleRows=wrap(title,C-162,measure,26,800);
+    titleRows.forEach((row,i)=>ops.push(txt(row,M,M+26+i*35,26,800,mono?INK:'#292522')));
+    ops.push({kind:'logo',x:W-M-150,y:M,w:150,h:49,mono});
+    const categoryTop=M+Math.max(43,titleRows.length*35+8);
+    ops.push(txt('МАТЕМАТИКА  /  '+(solutions?'ОТВЕТЫ И РЕШЕНИЯ':'РАБОЧИЙ ЛИСТ'),M,categoryTop+9,9,700,accent));
+    let y=Math.max(M+49,categoryTop+12);
     if(!solutions) {
-        const fields=[...(options.name?[['Имя',205]]:[]),...(options.class?[['Класс',43]]:[]),...(options.date?[['Дата',166]]:[])];
+        const fields=[...(options.name?[['Имя',288.28]]:[]),...(options.class?[['Класс',76]]:[]),...(options.date?[['Дата',143]]:[])];
         if(fields.length) {
-            const labelWidths=fields.map(([s])=>measure(s,11)), spare=C-labelWidths.reduce((a,b)=>a+b,0)-7*(fields.length*2-1), weights=fields.reduce((n,[,w])=>n+w,0);
+            y+=8;
+            const gap=10,available=C-gap*(fields.length-1),total=fields.reduce((n,[,w])=>n+w,0);
             let x=M;
-            fields.forEach(([s,w],i)=>{ops.push(txt(s,x,y+12,11,400,MUTED));x+=labelWidths[i]+7;const len=spare*w/weights;ops.push(line(x,y+15,x+len,y+15));x+=len+7;});
-            y+=16+22;
+            fields.forEach(([label,w],i)=>{
+                const len=i===fields.length-1?W-M-x:available*w/total;
+                ops.push(txt(label,x,y+9,9,700,MUTED),line(x,y+34.675,x+len,y+34.675,mono?'#777777':'#8997a8',.65));
+                x+=len+gap;
+            });
+            y+=35;
         }
     }
-    return {ops,y};
+    return {ops,y:y+24};
 }
 function headingOps(label,index,continued,measure,mono,example) {
     const ops=[txt(String(index+1).padStart(2,'0'),0,13,11,700,mono?MUTED:BLUE)];
@@ -207,17 +212,25 @@ function headingOps(label,index,continued,measure,mono,example) {
 export function buildPrintPages(doc,projection,options,heading,exampleFor) {
     if(!doc.blocks.length)return [];
     const measure=measureContext(),solutions=projection.profile.mode!=='worksheet',mono=projection.profile.colorMode==='monochrome';
-    const head=header(doc,options,measure,solutions,mono),bottom=H-M-18-12;
+    const head=header(doc,options,measure,solutions,mono),bottom=H-M-17.5-18;
     if(head.y>=bottom)throw Error('TITLE_TOO_TALL');
     const pages=[];let page,y,blockCount;
     const next=()=>{page={ops:[...head.ops],taskNumbers:[],blocks:[],mono,solutions};pages.push(page);y=head.y;blockCount=0;};next();
     for(const [i,b] of doc.blocks.entries()) {
         const projected=projection.blocks[i].tasks.map((t,j)=>({...t,math:b.tasks[j].math}));
-        const {columns,width,layouts}=columnsFor(projected,b,measure,solutions,mono);
+        const wordWorksheet=words.has(b.type)&&!solutions;
+        const regular=wordWorksheet?null:columnsFor(projected,b,measure,solutions,mono);
+        const half=(C-G)/2;
+        const short=t=>wrap(t.number+'  '+t.statement,half,measure,12).length<=5;
         let j=0,started=false,needsHeading=true;
         if(blockCount>=3&&y-head.y>(bottom-head.y)*.70)next();
-        while(j<layouts.length) {
-            const row=layouts.slice(j,j+columns),height=Math.max(...row.map(r=>r.h));
+        while(j<projected.length) {
+            // Pair consecutive short word problems only; single, long and odd
+            // final tasks use the full width. Do not split a row across pages.
+            const columns=wordWorksheet?(j+1<projected.length&&short(projected[j])&&short(projected[j+1])?2:1):regular.columns;
+            const width=wordWorksheet?(columns===2?half:C):regular.width;
+            const row=wordWorksheet?projected.slice(j,j+columns).map(t=>taskLayout(t,b,width,measure,solutions,mono,columns)):regular.layouts.slice(j,j+columns);
+            const height=Math.max(...row.map(r=>r.h));
             let h=needsHeading?headingOps(heading(b),i,started,measure,mono,options.example&&!solutions?exampleFor(b):null):null;
             let gap=needsHeading&&blockCount?14:0;
             if(y+gap+(h?.h||0)+height>bottom) {

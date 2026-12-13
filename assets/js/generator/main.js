@@ -1,5 +1,5 @@
-import { buildPrintPages, renderPrintSheet } from './print-layout.js';
-import { createPrintPdf } from './print-pdf.js';
+import { buildPrintPages, renderPrintSheet } from './print-layout.js?v=94b9630f09f6';
+import { createPrintPdf } from './print-pdf.js?v=38aca739ec03';
 import { createDocument, applyCommand, createProjection, createDraftStore } from './document/index.js';
 import { arithmeticCapacity } from './core/arithmetic.js';
 import { comparisonCapacity, MAX_COMPARISON_BLOCK_SIZE } from './core/comparison.js';
