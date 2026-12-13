@@ -1,113 +1,47 @@
-# 06.3.1. Модель документа математических рабочих листов
+# 06.3. Модель документа математических рабочих листов
 
-**Статус: архитектурное предложение для согласования. Реализация не начата.**
+**Статус: реализовано.** Исходное архитектурное решение принято с корректировками пользователя; этот же файл служит справкой реализованного контракта, дополнительные архитектурные документы не создавались.
 
-Дата: 13 декабря 2026 года. Ветка: `generator-math-core`. Изученный контрольный коммит: `965dbfb1a8798a0d298148ab3a4ad1680e1ea4dd`.
+Контрольный HEAD реализации: `f685719255d5bf72929e3328c1dc9c95f2bb030f`. Математический компонент: `965dbfb1a8798a0d298148ab3a4ad1680e1ea4dd`. Новые модули не подключены к существующим страницам: UX/UI, core, i18n, CSS, CI и зависимости не изменены.
 
-В этом изменении добавляется только настоящий документ. Математическое ядро, i18n, интерфейс, CI, существующие тесты и зависимости не меняются. Commit/push документа не означают согласования реализации модели.
+## 1. Основные решения и внесённые корректировки
 
-## 1. Решение
+- Единственный источник математических данных — `Document.blocks[].tasks[].math`: полный snapshot результата одного из восьми генераторов. Здесь сохраняются AST, дроби, ответы, единицы, context, unknownPosition и templateVariant. Готовые тексты/страницы в Document не записываются.
+- Блоки и задания имеют стабильные UUID-ID; порядок задаётся только массивами. Команды атомарны: один новый корректный immutable snapshot либо ошибка, без частичного изменения исходного.
+- **Duplicate копирует параметры и генерирует новые задания**, с новым seed и новыми ID; это не копирование прежних математических payload. Regenerate сохраняет ID блока и заменяет только его задания.
+- **Импорт не использует replay и не требует совпадения coreRevision/RNG.** Сохранённая математика проверяется по совместимому wire-контракту и математическим тождествам, не по текущим учебным диапазонам и вероятностям ядра. Обновление движка не перезаписывает старый черновик.
+- Все неизменённые блоки/tasks/math сохраняют ссылочную идентичность. Приватные WeakMap отмечают проверенные корни/блоки и хранят уже подготовленные wire-фрагменты; правки оформления не копируют, не обходят и не проверяют заново math.
+- Реализованы LocalStorage, три режима содержимого, два цветовых режима, read-only текстовая проекция и производная Page-модель с внешним измерителем. Таймеры autosave и UI не добавлялись.
 
-Документ — неизменяемый JSON-совместимый snapshot с упорядоченными блоками. Блок содержит рецепт генерации и готовые задания; каждое задание оборачивает **полный результат ядра** собственным стабильным ID. Данные задания, включая ответ, AST, единицы и выбранные при генерации варианты, сохраняются без преобразования.
+## 2. Данные и версии
 
-**Единственный источник данных для показа и экспорта — `Document.blocks[].tasks[].math`.** Параметры и seed описывают происхождение snapshot и используются для явной генерации/проверки импорта. Страницы, локализованные строки, номера упражнений, HTML и координаты не являются частью исходного документа.
+~~~text
+Document = {schemaVersion: 1, id, revision, metadata, settings, blocks: Block[]}
+Block = {id, type, params, generation: {coreRevision, rngAlgorithm, seed}, tasks: Task[]}
+Task = {id, math: CoreTask}
+~~~
 
-Изменения выполняются закрытым набором команд: каждая возвращает целиком корректный новый Document либо ошибку. Состояние «параметры уже новые, задания ещё старые» в опубликованном документе невозможно.
+`metadata`: title, createdAt, updatedAt (UTC ISO), variantNumber, derivedFrom. Новый независимый документ: revision 0, title `""`, variantNumber 1, derivedFrom null, blocks []. ID имеют вид `doc_<UUID-v4>`, `blk_<UUID-v4>`, `tsk_<UUID-v4>`; они не выводятся из позиции/seed/ответа. Даты не заменяют логический revision.
 
-```mermaid
-flowchart LR
-  C[Команды документа] -->|Только явная генерация| K[Математическое ядро]
-  K -->|Готовые данные| C
-  C -->|Атомарный новый snapshot| D[Document: Block → Task.math]
-  D --> R[Проекция: текстовый слой и форматирование]
-  R --> P[Page: ссылки и геометрия]
-  P --> V[Предпросмотр / экспорт]
-  D --> J[JSON]
-```
+`settings`:
 
-Импорт имеет отдельную полную проверку, описанную в разделе 9; она может вызывать ядро **для сравнения**, но никогда не заменяет сохранённые задания результатами проверки. Предпросмотр и экспорт генераторы не вызывают.
-
-## 2. Что уже предоставляет ядро
-
-Все восемь генераторов синхронны, принимают `settings` и необязательную функцию `random`, возвращают массив готовых заданий либо бросают исключение. Документный слой всегда передаёт собственный RNG; зависимости от глобального `Math.random` у его операций не будет.
-
-| Block.type | Публичная генерация | Полностью сохраняемые params | Проверка доступного количества |
-|---|---|---|---|
-| `arithmetic` | `generateArithmeticBlock(settings, random)` | `operation`, `difficulty`, `format`, `count` | `arithmeticCapacity(operation, difficulty)` |
-| `comparison` | `generateComparisonBlock(settings, random)` | `difficulty`, `count` | `min(comparisonCapacity(difficulty), MAX_COMPARISON_BLOCK_SIZE)` |
-| `fractions` | `generateFractionBlock(settings, random)` | `difficulty`, `type`, `count` | `fractionCapacity(difficulty, type)` |
-| `equations` | `generateEquationBlock(settings, random)` | `difficulty`, `template`, `count` | `equationCapacity(difficulty, template)`; при `null` — отдельный ресурсный предел |
-| `movement` | `generateMovementBlock(settings, random)` | `difficulty`, `scenario`, `count` | `movementCapacity(difficulty, scenario)` |
-| `geometry` | `generateGeometryBlock(settings, random)` | `difficulty`, `scenario`, `count` | `geometryCapacity(difficulty, scenario)` |
-| `shopping` | `generateShoppingBlock(settings, random)` | `difficulty`, `scenario`, `count` | `shoppingCapacity(difficulty, scenario)` |
-| `work` | `generateWorkBlock(settings, random)` | `difficulty`, `scenario`, `count` | `workCapacity(difficulty, scenario)` |
-
-Ссылки: [arithmetic.js](assets/js/generator/core/arithmetic.js), [comparison.js](assets/js/generator/core/comparison.js), [fractions.js](assets/js/generator/core/fractions.js), [equations.js](assets/js/generator/core/equations.js), [movement.js](assets/js/generator/core/word-problems/movement.js), [geometry.js](assets/js/generator/core/word-problems/geometry.js), [shopping.js](assets/js/generator/core/word-problems/shopping.js), [work.js](assets/js/generator/core/word-problems/work.js).
-
-Уровни: `TEST`, `EASY`, `NORMAL`, `HARD`. Для арифметики операции — `addition/subtraction/multiplication/division`, форматы — `result/missing-operand/mixed`. Остальные доступные подтипы зависят от уровня; у четырёх семейств текстовых задач есть публичные `*Scenarios(difficulty)`. Неэкспортированные списки шаблонов/правил не копируются в новый бизнес-движок: доступность комбинации проверяется соответствующим публичным capacity API.
-
-Ограничения, существенные для модели:
-
-- У advanced equations `equationCapacity()` возвращает `null`, не бесконечность. `MAX_ADVANCED_EQUATION_BLOCK_SIZE = 1000`; генерация может закончиться исчерпанием bounded search даже при допустимом count. Нужна обработка ошибки без частичного изменения документа.
-- У comparison математическая вместимость больше разрешённого блока; `MAX_COMPARISON_BLOCK_SIZE = 10000` нельзя заменять одним capacity.
-- Mixed-каталоги могут делить одни математические факты между сценариями. Нельзя складывать мощности отдельных сценариев вместо вызова готового `*Capacity()`.
-- Результаты различаются по структуре и типу ответа. Унификация всех заданий в `{question, answer: number}` потеряет данные.
-
-| Core payload в Task.math | Содержимое |
-|---|---|
-| Арифметика | Операция, уровень, два операнда, result, unknownPosition, answer; answer может быть искомым операндом, а не result |
-| Сравнения | left/right со сторонами `number` или `expression`, вычисленные value/complex, знак answer |
-| Дроби | type и соответствующие source/left/right/totalParts/shadedParts; answer — число, знак, дробь либо смешанное число |
-| Уравнения | template, difficulty, left/right AST, answer; AST сохраняет group и порядок узлов |
-| Текстовые задачи | category, scenario, difficulty, предметы/контекст, data, solutionSteps, answer, answerUnit, templateVariant |
-
-`equationSolutions`, `evaluateEquationExpression`, `solutionStep`, `solutionKey` и helpers `math-utils` полезны как отдельные публичные функции, но не образуют единого валидатора всех сохранённых payload. Это причина выбора проверки импорта через replay, а не реализации вторых математических правил.
-
-В [i18n/ru/index.js](assets/js/generator/i18n/ru/index.js) есть `renderWordProblem(coreTask)`: он принимает уже готовые данные четырёх word-семейств и возвращает statement/direction/hint/steps/explanation/answer в виде русской проекции. [common.js](assets/js/generator/i18n/ru/common.js) содержит форматирование и единицы. Общего renderer для arithmetic/comparison/fractions/equations и других языков сейчас нет; настоящая архитектура не объявляет их реализованными.
-
-## 3. Структура Document → Block → Task
-
-### Document
-
-| Поле | Назначение |
-|---|---|
-| `schemaVersion: 1` | Версия JSON-контракта, включая форму вложенных core payload |
-| `id` | Постоянный ID этого документа |
-| `revision` | Счётчик успешных изменений этого документа; начинается с 0 |
-| `metadata` | title, createdAt, updatedAt, variantNumber, derivedFrom |
-| `settings` | locale и сохранённые настройки представления: page/style |
-| `blocks` | Единственный источник порядка блоков |
-
-`metadata.derivedFrom` — `null` для независимого документа или ID документа-источника нового варианта. Это информационная связь: для открытия файла исходный документ не нужен. `variantNumber` — положительная подпись варианта, не глобальный счётчик и не ID. Два варианта, созданные независимо из одного источника, могут иметь одинаковый номер и разные Document.id.
-
-Новый независимый документ имеет title `""`, если он не передан, variantNumber 1, derivedFrom null, revision 0, blocks []; createdAt и updatedAt получают одно значение env.now. Все обязательные поля присутствуют с самого создания.
-
-Минимальные настройки v1: `locale`, `page.paper`, `page.orientation`, `page.marginMm`, `style.columns`, `style.fontSizePt`. Начальная поддержка — `ru`, `A4`, `portrait/landscape`; defaults: ru/A4/portrait/12 mm/1 колонка/12 pt. Это предлагаемые технические значения для модели и примеров, не изменение или утверждение дизайна сайта. Расширять настройки следует по реальным требованиям будущего интерфейса, не добавляя сейчас темы/плагины/каскады переопределений.
-
-### Block
-
-```text
-Block = {
-  id,
-  type,
-  params,
-  generation: { coreRevision, rngAlgorithm, seed },
-  tasks: Task[]
+~~~json
+{
+  "locale": "ru",
+  "mode": "worksheet",
+  "colorMode": "color",
+  "page": {"paper": "A4", "orientation": "portrait", "marginMm": 12},
+  "style": {"columns": 1, "fontSizePt": 12}
 }
-Task = { id, math: CoreTask }
-```
+~~~
 
-`params` — полный нормализованный рецепт соответствующего типа: defaults `mixed` записываются явно. У fractions `params.type` обозначает упражнение и не смешивается с `Block.type = "fractions"`. `generation.coreRevision` — ревизия **математического компонента**, для первоначальной реализации `965dbfb1a8798a0d298148ab3a4ad1680e1ea4dd`; последующий commit только документации не меняет этот идентификатор. Ревизия указывается на блоке, чтобы в будущем можно было явно обновить один блок, не переписывая происхождение остальных.
+Mode: `worksheet | answers | solutions`; colorMode: `color | monochrome`. Ориентации: portrait/landscape; columns 1…4; fontSizePt (0,200]; marginMm [0,105). Эти значения — контракт данных/производного макета, не изменение утверждённого дизайна сайта. Для фактического размещения проверяется полезная ширина/высота. Пока существует только русский текстовый слой, неизвестный locale даёт UNSUPPORTED_LOCALE.
 
-`Task.math` — точная JSON-совместимая копия объекта из массива генератора. Внешний Task не имеет дополнительных answer, difficulty или statement. `math.difficulty` и другие поля ядра не удаляются ради «унификации»: их согласованность с params проверяется, но они не редактируются как второй независимый источник параметров.
+SchemaVersion определяет формат документа и вложенных payload. CoreRevision и rngAlgorithm — **происхождение**, а не условие восстановления. Новая генерация использует текущую ревизию и lcg32-v1: `state = (Math.imul(state, 1664525) + 1013904223) >>> 0; random = state / 4294967296`. Seed — uint32, свой для каждого блока; UUID/clock/выбор seed не потребляют RNG генерации.
 
-`templateVariant`, `unknownPosition`, контекст и единицы сохраняются вместе с core payload. Хотя они влияют на представление, они уже выбраны ядром и являются частью зафиксированного задания. Смена locale, бумаги или шрифта их не меняет. В частности, геометрический контекст `PAPER` с сантиметрами не связан с физическим форматом печатного листа `page.paper`.
+Полный пример (payload действительно получены ядром на arithmetic seed 42 и movement seed 7; ID/даты иллюстративные):
 
-### Полный пример сериализованного документа
-
-Математические payload ниже действительно получены из контрольного ядра: arithmetic с LCG32 seed 42, movement с seed 7. ID и даты иллюстративные. Пример должен проходить будущую полную проверку v1 без подмены заданий.
-
-```json
+~~~json
 {
   "schemaVersion": 1,
   "id": "doc_11111111-1111-4111-8111-111111111111",
@@ -121,14 +55,28 @@ Task = { id, math: CoreTask }
   },
   "settings": {
     "locale": "ru",
-    "page": { "paper": "A4", "orientation": "portrait", "marginMm": 12 },
-    "style": { "columns": 1, "fontSizePt": 12 }
+    "page": {
+      "paper": "A4",
+      "orientation": "portrait",
+      "marginMm": 12
+    },
+    "style": {
+      "columns": 1,
+      "fontSizePt": 12
+    },
+    "mode": "worksheet",
+    "colorMode": "color"
   },
   "blocks": [
     {
       "id": "blk_22222222-2222-4222-8222-222222222222",
       "type": "arithmetic",
-      "params": { "operation": "addition", "difficulty": "EASY", "format": "mixed", "count": 2 },
+      "params": {
+        "operation": "addition",
+        "difficulty": "EASY",
+        "format": "mixed",
+        "count": 2
+      },
       "generation": {
         "coreRevision": "965dbfb1a8798a0d298148ab3a4ad1680e1ea4dd",
         "rngAlgorithm": "lcg32-v1",
@@ -138,17 +86,25 @@ Task = { id, math: CoreTask }
         {
           "id": "tsk_33333333-3333-4333-8333-333333333333",
           "math": {
-            "operation": "addition", "difficulty": "EASY",
-            "firstOperand": 0, "secondOperand": 6, "result": 6,
-            "unknownPosition": "result", "answer": 6
+            "operation": "addition",
+            "difficulty": "EASY",
+            "firstOperand": 0,
+            "secondOperand": 6,
+            "result": 6,
+            "unknownPosition": "result",
+            "answer": 6
           }
         },
         {
           "id": "tsk_44444444-4444-4444-8444-444444444444",
           "math": {
-            "operation": "addition", "difficulty": "EASY",
-            "firstOperand": 2, "secondOperand": 2, "result": 4,
-            "unknownPosition": "second-operand", "answer": 2
+            "operation": "addition",
+            "difficulty": "EASY",
+            "firstOperand": 2,
+            "secondOperand": 2,
+            "result": 4,
+            "unknownPosition": "second-operand",
+            "answer": 2
           }
         }
       ]
@@ -156,7 +112,11 @@ Task = { id, math: CoreTask }
     {
       "id": "blk_55555555-5555-4555-8555-555555555555",
       "type": "movement",
-      "params": { "difficulty": "TEST", "scenario": "DISTANCE", "count": 1 },
+      "params": {
+        "difficulty": "TEST",
+        "scenario": "DISTANCE",
+        "count": 1
+      },
       "generation": {
         "coreRevision": "965dbfb1a8798a0d298148ab3a4ad1680e1ea4dd",
         "rngAlgorithm": "lcg32-v1",
@@ -166,280 +126,175 @@ Task = { id, math: CoreTask }
         {
           "id": "tsk_66666666-6666-4666-8666-666666666666",
           "math": {
-            "category": "MOVEMENT", "difficulty": "TEST", "scenario": "DISTANCE",
-            "firstObject": "PEDESTRIAN", "secondObject": null,
-            "data": { "speedKmPerHour": 6, "timeHours": 3 },
+            "category": "MOVEMENT",
+            "difficulty": "TEST",
+            "scenario": "DISTANCE",
+            "firstObject": "PEDESTRIAN",
+            "secondObject": null,
+            "data": {
+              "speedKmPerHour": 6,
+              "timeHours": 3
+            },
             "solutionSteps": [
-              { "operation": "multiplication", "left": 6, "right": 3, "result": 18, "resultUnit": "KILOMETERS" }
+              {
+                "operation": "multiplication",
+                "left": 6,
+                "right": 3,
+                "result": 18,
+                "resultUnit": "KILOMETERS"
+              }
             ],
-            "answer": 18, "answerUnit": "KILOMETERS", "templateVariant": 1
+            "answer": 18,
+            "answerUnit": "KILOMETERS",
+            "templateVariant": 1
           }
         }
       ]
     }
   ]
 }
-```
+~~~
 
-Пустой `blocks: []` допустим: это новый или очищенный документ, не частично сгенерированный блок. Пустой блок не допускается, `count >= 1`. Суммы заданий и порядковые номера вычисляются по массивам, отдельные изменяемые totalCount/order/pageNumber в Document не вводятся.
+Params сохраняют difficulty/count и selectors своего типа: arithmetic — operation/format; comparison — без selector; fractions — type; equations — template; четыре word-семейства — scenario. Новые рецепты проверяются публичными capacity API; comparison дополнительно ограничен 10000, advanced equations — 1000. Неизвестная старому движку комбинация в историческом snapshot не блокирует чтение/оформление; только явная новая генерация требует актуального поддерживаемого рецепта.
 
-## 4. Идентификаторы и воспроизводимость
+## 3. Публичный API
 
-ID — непрозрачная строка `<doc|blk|tsk>_<UUID-v4>`, сохраняемая без изменений в JSON. ID не выводится из индекса, параметров, seed, ответа или текста. Он обозначает экземпляр, а не математический canonical key. Внутри документа все ID уникальны; коллизия от ID factory отклоняет операцию, а не заменяет чужой объект. Повторное открытие того же файла сохраняет те же ID.
+Импорт из `assets/js/generator/document/index.js`:
 
-| Действие | Document.id | Block.id | Task.id / math |
-|---|---|---|---|
-| Оформление, title, locale | Сохраняется | Сохраняются | Сохраняются ID и все math |
-| Перемещение блока | Сохраняется | Сохраняются | Сохраняются ID, порядок внутри блока и math |
-| Регенерация блока | Сохраняется | Целевой сохраняется | У целевого все ID новые; остальные задания неизменны |
-| Дублирование блока | Сохраняется | У копии новый | У копии новые ID, math и generation равны исходным по значению |
-| Удаление блока | Сохраняется | Остальные сохраняются | Остальные сохраняются |
-| Новый вариант | Новый | Все новые | Все ID новые, math генерируются заново |
-
-Каждый блок имеет собственный начальный uint32 seed и отдельный RNG. Алгоритм `lcg32-v1` фиксируется точно:
-
-```javascript
-// Контракт алгоритма, не реализация document/ на этом этапе.
-state = seed; // целое 0..4294967295
-// На каждый запрос random():
-state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-value = state / 4294967296;
-```
-
-Документ не хранит меняющееся RNG state и не использует один RNG на все блоки. Поэтому перемещение, дублирование и добавление соседнего блока не меняют существующие задания. Генерация ID и получение новых seed отделены от RNG, передаваемого ядру.
-
-Равенство результатов replay обещается для одинаковых нормализованных params, seed, rngAlgorithm и **точной поддерживаемой coreRevision**. Seed не заменяет snapshot и не гарантирует одинаковую генерацию после изменения алгоритмов ядра.
-
-Новый вариант — новый документ с той же структурой/params/settings, `derivedFrom = source.id`, `variantNumber = source.variantNumber + 1`, revision 0, новыми датами и независимыми seed каждого блока. По умолчанию seed каждого соответствующего блока отличается от исходного; явно переданный набор для нового варианта тоже должен удовлетворять этому условию. Простое получение другого uint32 делается без random retry loop: например, если кандидат совпал с прежним, используется `(candidate + 1) >>> 0`.
-
-Разные seed **не гарантируют разные математические факты**. У конечных и малых каталогов совпадения возможны, а при полном каталоге множество фактов неизбежно одинаково. Межвариантная и межблочная математическая уникальность не вводится; точная копия блока специально разрешает повторы. Требование «каждый новый вариант обязательно отличается каждым заданием» потребовало бы отдельной продуктовой политики и сейчас не заявляется.
-
-## 5. Инварианты
-
-1. Все опубликованные Document проходят контракт v1 и глубоко неизменяемы. Внешние settings/params и результаты ядра отделяются от владения вызывающей стороны перед фиксацией; замораживание не должно затрагивать внутренние объекты кэшей ядра.
-2. Массивы blocks/tasks — единственные источники порядка. Порядок задач внутри блока сохраняется таким, как его выдало ядро. Порядковые номера на листе вычисляет проекция.
-3. Все ID валидны и уникальны. Внешние сущности Page не могут назначать или менять ID исходного документа.
-4. `params.count === tasks.length`; тип/уровень/подтип/операция каждого math согласованы с рецептом. Ответы и solutionSteps хранятся только там, где их возвращает ядро, и не становятся независимо редактируемыми полями модели.
-5. В документе нет локализованных условий, HTML, DOM, измеренных высот, страниц, callbacks, классов Date/Map/Set или функций. `metadata.title` — обычный авторский текст, не условие задачи.
-6. Регенерация атомарно меняет params, generation и все tasks одного блока; сохранить новые params рядом со старым массивом tasks запрещено.
-7. При ошибке генерации/валидации/ID factory исходный Document, его revision и ID не меняются; частичный кандидат не возвращается и не публикуется.
-8. Оформление, язык, metadata, перемещение, сериализация, предпросмотр и экспорт сохраняют математические деревья/значения **целиком**, включая answer, units, context, templateVariant и unknownPosition.
-9. Уникальность математических фактов внутри блока определяется ядром, а не Task.id. Документ не добавляет собственные случайные исправления, retries и новые ограничения сложности.
-10. Schema version, revision документа, номер варианта и версия генератора имеют разные значения и не подменяют друг друга.
-
-В v1 операции удаления, дублирования и перестановки относятся **к блокам**. Поштучные изменения math или состава/порядка tasks не предлагаются: они нарушили бы равенство replay и потребовали отдельной модели ручного редактирования/происхождения. Task.id нужен для адресации на страницах, ответов и сохранности ссылок, а не для скрытого редактора примеров. Тип существующего блока неизменяем; параметры того же типа меняются через регенерацию. Дополнительные команды для ручных задач/смены типа добавляются только по отдельному требованию.
-
-## 6. Публичные контракты будущего document/index.js
-
-Это спецификация будущих функций, не добавляемые сейчас exports. Обычные объекты/массивы и JSDoc; TypeScript и внешняя schema-библиотека не требуются.
-
-```text
-createDocument({ title?, settings? }, env) -> Document
-applyCommand(document, command, env) -> Document
+~~~text
+createDocument({title?, settings?} = {}, env?) -> Document
+applyCommand(document, command, env?) -> Document
 validateDocument(value) -> ValidationIssue[]
 serializeDocument(document) -> string
 deserializeDocument(json) -> Document
+createDraftStore({storage?, keyPrefix?} = {}) -> {save, load, list, remove}
+createProjection(document, overrides = {}) -> Projection
+paginateDocument(document, options) -> PageSet
+isPageSetCurrent(pageSet, document, options = {}) -> boolean
+~~~
 
-env = {
-  now: () -> ISO-8601 UTC string,
-  newId: (kind: "doc" | "blk" | "tsk") -> ID,
-  nextSeed: () -> uint32
-}
+Также экспортируются DocumentError, LIMITS, SCHEMA_VERSION, CORE_REVISION, BLOCK_TYPES. Env: `now()`, `newId(kind)`, `nextSeed()`; defaults используют UTC Date и Web Crypto, тесты подставляют свои фабрики. Env и его функции не сериализуются. Если криптографический API недоступен, можно передать фабрики; иначе возвращается ошибка ENTROPY_UNAVAILABLE, без частичного документа.
 
-ValidationIssue = { code, path, message }
-DocumentError = Error с полями { code, path, cause? }
-```
+Command всегда содержит type, documentId, expectedRevision. Вход — только snapshot, ранее созданный/импортированный моделью; произвольный объект, даже Object.freeze, отклоняется UNVALIDATED_DOCUMENT.
 
-Env передаётся фабрике/командам, не хранится в Document. Приложение может использовать `crypto.randomUUID()` для UUID; тесты поставляют предсказуемые фабрики. Ошибочный/повторный ID и некорректные дата/seed — ошибка операции. Не используется timestamp как ID или критерий порядка изменений; корректировка системных часов не заменяет revision.
-
-Каждая команда содержит `documentId` и `expectedRevision`. Они сверяются до дорогой генерации и обращения к env. Неизвестные поля/типы команды отклоняются. Все изменения одной команды повышают revision ровно на 1 и устанавливают updatedAt; создание нового документа/варианта начинает revision с 0. Реальный no-op возвращает тот же объект без изменения revision/дат и без вызова env.
-
-| command.type | Дополнительные поля | Семантика |
+| type | Аргументы | Результат |
 |---|---|---|
-| `addBlock` | `blockType`, `params`, `seed?`, `beforeBlockId?` | Нормализовать/проверить рецепт; сгенерировать весь блок; назначить ID; вставить перед указанным блоком или в конец |
-| `regenerateBlock` | `blockId`, `params?`, `seed?` | Полная замена рецепта и заданий **того же типа**; неуказанные params берутся из блока; default seed новый |
-| `duplicateBlock` | `blockId`, `beforeBlockId?` | Точная копия без генерации; новые ID блока/задач; default позиция — сразу после исходного |
-| `removeBlock` | `blockId` | Удалить ровно один блок; последний можно удалить |
-| `moveBlock` | `blockId`, `beforeBlockId` | Перенести перед существующим ID; `null` означает конец; ссылка на себя/уже имеющаяся позиция — no-op |
-| `updateSettings` | `settings` | Полная замена нормализованных настроек представления; math не меняется |
-| `updateMetadata` | `title` | Изменить только title; системные даты/variantNumber/derivedFrom напрямую не редактируются |
-| `createVariant` | `seedsByBlockId?` | Новый Document целиком; ключи явно заданных seed должны точно совпадать с ID всех исходных блоков |
+| addBlock | blockType, params, seed?, beforeBlockId? | Вставка перед ID или в конец; полная генерация до публикации |
+| regenerateBlock | blockId, params?, seed? | Атомарная замена params/generation/tasks того же типа; Block.id сохраняется |
+| duplicateBlock | blockId, seed?, beforeBlockId? | Новая генерация с копией params, новым seed и ID; default позиция сразу после исходного |
+| removeBlock | blockId | Удаление одного блока, в том числе последнего |
+| moveBlock | blockId, beforeBlockId | Перенос перед ID; null — конец; существующая позиция/ссылка на себя — no-op |
+| updateSettings | settings | Полная замена нормализованных настроек, без изменения blocks/math |
+| updateMetadata | title | Изменение заголовка; системные metadata напрямую не редактируются |
+| createVariant | seedsByBlockId? | Новый Document со всеми новыми ID/seed, прежними params/settings и ссылкой derivedFrom |
 
-`params` у regenerateBlock — полная замена рецепта, не неоднозначный deep merge. `seed?` у add/regenerate выбирается через env, если не передан; у regenerate default отличается от прежнего, но явный прежний seed допустим для точного повтора. В любом случае это новые экземпляры Task с новыми ID. Дублирование копирует generation как происхождение; не создаёт фиктивный новый seed для прежних задач.
+Regenerate params — полная замена рецепта; если не переданы, берутся исходные. Default seed regeneration/duplicate/variant отличается от прежнего. Явный прежний seed разрешён только regenerate для точного повтора; duplicate/variant его отклоняют. От совпавшего случайного seed избавляются сдвигом на 1 по uint32, без retry loop.
 
-Ошибки `BLOCK_NOT_FOUND`/`INVALID_POSITION` не превращаются в молчаливое добавление/удаление. Новому варианту пустого документа соответствует `EMPTY_DOCUMENT`; обычный пустой Document сохраняется/сериализуется корректно. Ресурсные пределы проверяются до генерации и при дублировании.
+Каждая успешная правка повышает revision на 1 и обновляет updatedAt. No-op возвращает ту же ссылку, не обращаясь к env. CreateVariant имеет новый Document.id, revision 0, variantNumber+1 и derivedFrom; исходный документ не меняется. Ошибка последнего блока/ID factory не выдаёт частичный вариант.
 
-Пример команды к JSON из раздела 3:
+Пример использования:
 
-```json
-{
-  "type": "regenerateBlock",
-  "documentId": "doc_11111111-1111-4111-8111-111111111111",
-  "expectedRevision": 0,
-  "blockId": "blk_22222222-2222-4222-8222-222222222222",
-  "params": { "operation": "addition", "difficulty": "EASY", "format": "mixed", "count": 3 },
-  "seed": 43
-}
-```
+~~~javascript
+import {createDocument, applyCommand, createProjection, createDraftStore} from './assets/js/generator/document/index.js';
+let document = createDocument({title: 'Математика'});
+document = applyCommand(document, {
+  type: 'addBlock', documentId: document.id, expectedRevision: document.revision,
+  blockType: 'arithmetic',
+  params: {operation: 'addition', difficulty: 'EASY', format: 'mixed', count: 20}
+});
+const solutions = createProjection(document, {mode: 'solutions', colorMode: 'monochrome'});
+const drafts = createDraftStore();
+const saved = drafts.save(document); // проверить saved.ok; сбой не означает успешного сохранения
+const loaded = drafts.load(document.id); // проверить loaded.ok до использования loaded.document
+~~~
 
-Результат: тот же Document.id и Block.id, revision 1, новые три арифметических Task; movement, его ID, seed и math неизменны. Это описание результата, не выполнение команды на данном этапе.
+Разные seed не гарантируют разных математических фактов: каталоги конечны. Гарантируются новая генерация/экземпляры/происхождение, а не глобальная уникальность между блоками/вариантами. Поэкземплярное редактирование задач не вводилось; порядок задач сохраняет ядро.
 
-## 7. Атомарность и границы состояния
+## 4. Владение, structural sharing, атомарность
 
-Последовательность команды: проверить документ/ревизию/аргументы и лимиты → получить seed → построить изменяемую ветвь вне исходного snapshot → проверить результат/ID/связи → заморозить новый snapshot → вернуть один Document. При создании варианта сначала готовятся **все** блоки; ошибка последнего не оставляет вариант с первыми блоками.
+Корни/блоки регистрируются приватно после проверки/генерации и глубоко замораживаются. Core payload один раз отделяется structuredClone от владения ядра. Изменение title/settings сохраняет **тот же массив blocks**, каждый Block/Task/math и IDs. Move/remove копируют только массив ссылок; regenerate/duplicate/add создают только новые математические ветви.
 
-Результаты ядра нельзя писать в `activeDocument` по мере их получения. Потребитель заменяет свою ссылку на документ единожды после успешного возврата. Историю команд, undo/redo, event bus, observable store, batch scheduler и транзакции БД на этом этапе не вводим.
+В metadata-only операции не вызываются генераторы, validateMath или повторная сериализация блока. Wire-фрагмент и размер UTF-8 блока готовятся один раз. Для нового корня обновляются небольшой header, суммарный бюджет и ссылки на существующие фрагменты. WeakMap не удерживает отброшенные корни от GC и не является вторым редактируемым математическим источником.
 
-Immutable API само не знает, какая копия документа сейчас активна в интерфейсе: проверка expectedRevision относится к переданному snapshot. Если позже появится асинхронная генерация, контроллер должен дополнительно сравнить текущие `{id, revision}` с захваченными перед публикацией результата. Два вызова с одной старой копией не образуют автоматически глобальную CAS-транзакцию. Фоновая очередь и Worker сейчас не проектируются как часть модели.
+Операция сначала проверяет ID/ревизию/рецепт/лимиты, строит результат вне исходного snapshot, затем проверяет целостность/размер и публикует один frozen Document. При исключении исходный объект неизменен. Уже выданные UUID, значения clock/seed и кэши ядра не откатываются — они не являются данными документа.
 
-Откат касается Document. Время, уже выданные UUID, использованные значения env.nextSeed и прогретые кэши ядра откатывать не требуется. Они не являются пользовательским состоянием документа.
+ExpectedRevision сравнивается с переданным snapshot, не с глобальным store. Для будущего async UI контроллер должен сравнить активную ссылку/id/revision перед публикацией. Undo/redo, event bus, очереди, Worker и глобальная CAS-транзакция не добавлены.
 
-## 8. Page — производная модель компоновки
+## 5. Валидация и совместимость черновиков
 
-Page создаёт будущий слой layout, не document commands. Он читает snapshot и проекцию заданий, измеряет текст/формулы и возвращает независимые неизменяемые объекты с **ID-ссылками**, без ссылок на изменяемые исходные объекты и без копии «нового правильного ответа».
+На импорте проверяются JSON-структура, лимиты, известная schemaVersion, поля, UUID/уникальность ID, связи params/count/difficulty/подтипов и сохранённая математика. Проверка версии/структуры не требует версии текущего генератора:
 
-```json
-{
-  "source": {
-    "documentId": "doc_11111111-1111-4111-8111-111111111111",
-    "documentRevision": 0
-  },
-  "profile": {
-    "locale": "ru",
-    "page": { "paper": "A4", "orientation": "portrait", "marginMm": 12 },
-    "style": { "columns": 1, "fontSizePt": 12 },
-    "contentMode": "student",
-    "presentationVersion": "example-ru-renderer-fonts-layout-1"
-  },
-  "index": 0,
-  "widthMm": 210,
-  "heightMm": 297,
-  "items": [
-    {
-      "kind": "block-heading",
-      "blockId": "blk_22222222-2222-4222-8222-222222222222",
-      "continued": false,
-      "rect": { "xMm": 12, "yMm": 12, "widthMm": 186, "heightMm": 10 }
-    },
-    {
-      "kind": "task",
-      "blockId": "blk_22222222-2222-4222-8222-222222222222",
-      "taskId": "tsk_33333333-3333-4333-8333-333333333333",
-      "rect": { "xMm": 12, "yMm": 28, "widthMm": 186, "heightMm": 20 }
-    }
-  ]
-}
-```
+- Арифметические тождества и точное деление проверяются на BigInt; неизвестные операнды должны иметь единственное значение.
+- Comparison проверяет значения выражений и знак; текущие вероятности/классификатор сложности не пересчитываются.
+- Fraction проверяет эквивалентность/результаты/сокращение и смешанное число без floating-point сравнения.
+- Equation проверяет AST, одну переменную, точное вычисление при answer и ненулевой линейный числитель разности рациональных выражений — единственность решения не зависит от нынешнего перечня уровней.
+- Для 33 word-сценариев проверяются семантические данные, единицы, последовательность действий и итог, без повторения генеративных диапазонов/вероятностей.
 
-Это иллюстрация одной страницы/её фрагмента; размеры rect не являются результатом ещё не реализованного измерителя. `index` — локальный нулевой индекс, не стабильный ID исходного документа. Для полного результата layout каждый Task должен присутствовать один раз в соответствующей проекции `student` или `answers`, в исходном порядке, без потерь. Заголовок блока может повторяться с `continued: true`.
+Математические canonical keys проверяют уникальность внутри блока; ID не заменяет математическую идентичность. Полная проверка выполняется только для недоверенного импорта/public validate непроверенного объекта. Данные неизменённых зарегистрированных ветвей не проверяются повторно.
 
-Page действителен только для совпадающих Document.id/revision **и всего profile**, включая locale, transient overrides, contentMode и presentationVersion. Последняя обозначает версию renderer/ресурсов i18n, измерителя и используемых метрик шрифтов; меняется при изменении любого из этих входов. Один revision не защищает от устаревшей разметки при смене режима экспорта, текстов или метрик. Любое несовпадение требует пересчёта Page, но не math. Персистентный layout cache и хеш-система для него пока не нужны.
+Unknown coreRevision/rngAlgorithm сохраняются, не переписываются. При явной regeneration/duplicate/variant старый recipe проверяется текущим core: если он больше не поддерживается, операция явно отклоняется и старые данные остаются доступными/сохраняемыми. Можно явно регенерировать блок с новыми поддерживаемыми params. Неизвестный формат **schemaVersion** не угадывается: возвращается ошибка, а LocalStorage возвращает исходный raw для восстановления и ничего не удаляет.
 
-В v1 разрыв блока между страницами разрешён только между заданиями; отдельный Task неделим. Если задание не помещается даже на пустую страницу, layout возвращает `TASK_TOO_TALL`/`LAYOUT_OVERFLOW`, не обрезает условие, не удаляет шаги и не подбирает другой математический пример. Другое оформление выбирается явно. Пустой документ даёт пустой набор страниц; экспорт пустого набора возвращает `EMPTY_DOCUMENT`.
+serialize принимает зарегистрированный Document и выдаёт JSON с отступами 2 и завершающим LF. deserialize возвращает сохранённые ID/revision/даты/math, без RNG и подмены ответов. У старых v1 файлов, созданных до появления режимов, добавляются только defaults mode/colorMode. Собственный round-trip даёт те же JSON-значения и текст.
 
-Предпросмотр и экспорт используют один подготовленный набор Page/проекций. Локализованный DTO получается из `renderWordProblem(task.math)` для поддерживаемых word-семейств; форматирование остальных семейств будет отдельной задачей. Locale/units не изменяются в math: деньги не конвертируются при смене языка, геометрические единицы не переводятся автоматически в другие.
+LIMITS: 100 блоков; 10000 заданий суммарно; 16 MiB UTF-8 собственного pretty JSON; глубина JSON 16; ограничен также объём обхода недоверенного object graph. Размер текста проверяется до JSON.parse, размер собственного wire — до публикации. Нельзя принять документ, который нельзя затем сохранить/прочитать тем же форматом. Title ≤200 Unicode code points. Функции/accessors/циклы/специальные объекты, неизвестные поля и prototype-ключи не принимаются.
 
-## 9. Валидация и сериализация
+Основные ошибки DocumentError имеют code/path/cause: UNVALIDATED_DOCUMENT, UNSUPPORTED_SCHEMA/LOCALE, INVALID_DOCUMENT/SETTINGS/PARAMS/MATH, INVALID_JSON, LIMIT_EXCEEDED, ID_COLLISION, DOCUMENT_MISMATCH, REVISION_CONFLICT, BLOCK_NOT_FOUND, INVALID_POSITION, INVALID_VARIANT_SEEDS, GENERATION_FAILED, EMPTY_DOCUMENT, ENTROPY_UNAVAILABLE. Validate возвращает issues и не мутирует/регистрирует переданный объект.
 
-### Входные данные и ресурсные пределы v1
+## 6. LocalStorage
 
-- Только обычные JSON-структуры с известными полями и enum-значениями; неизвестные поля/версии отклоняются, а не отбрасываются без уведомления.
-- ID: соответствующий префикс и UUID-v4; revision/schemaVersion/count/variantNumber/seed — целые в своих диапазонах. Математические числа — safe integers; настройки размеров — конечные числа. NaN/Infinity/undefined, функции, циклы, разреженные массивы и специальные объекты не принимаются serializer-ом как Document.
-- `title` — строка до 200 Unicode code points; даты — корректные UTC ISO-строки с миллисекундами. Временные метки не задают порядок правок и не обязаны быть строго возрастающими при коррекции часов.
-- Поля макета положительны, marginMm неотрицателен и оставляет положительную полезную область; columns — положительное целое, fontSizePt — положительное конечное число. Фактическую вместимость контента в выбранные колонки определяет layout, не математический слой.
-- Предлагаемые защитные пределы формата v1: **100 блоков, 10000 задач суммарно, 16 MiB входного UTF-8 JSON, глубина JSON до 16 уровней**. Это эксплуатационный бюджет документа, а не изменение математической вместимости core. Константы определяются в коде модели, не берутся из импортированного файла. Повышение требует измерений; будущий UI может иметь более строгий бюджет.
-- Размер входного текста проверяется **до JSON.parse**, а структурные ограничения — до replay; все блоки предварительно проходят проверку количества, версии и параметров, прежде чем начнётся первая генерация для сравнения. Ключи `__proto__`, `prototype`, `constructor` не копируются из недоверенного объекта.
+`createDraftStore({storage?, keyPrefix?})` обращается к LocalStorage лениво, не при импорте модуля. Default key — `enot.generator.draft.<Document.id>`; одна полная запись на документ, без отдельного индекса и многошагового обновления.
 
-До публикации любого нового snapshot проверяется также размер его собственного JSON с отступами 2/LF. При превышении 16 MiB команда целиком отклоняется, старый документ остаётся действующим. Импорт минимизированного JSON, который после собственной сериализации превысил бы этот бюджет, тоже отклоняется. Таким образом, любой принятый Document можно сохранить и прочитать тем же v1; лимит не обнаруживается впервые только в момент сохранения.
+- save(doc, {expectedRevision?}) → {ok:true,id,revision} или {ok:false,error}. Более старый revision и несовпадающее содержимое при равном revision не перезаписывают сохранённое. ExpectedRevision позволяет явно проверить прочитанную версию; null означает ожидание отсутствующей записи.
+- load(id) → {ok:true,document:null|Document}; при повреждённом/неподдерживаемом содержимом → {ok:false,error,raw}. Автоматических удалений/перегенерации нет.
+- list() возвращает ID ключей своего prefix; не разбирает/не удаляет чужие записи.
+- remove(id) — только явное удаление конкретной записи своего пространства.
 
-### Полная математическая проверка без вторых правил ядра
+QuotaExceededError, включая DOMException с числовым code 22, возвращается как STORAGE_QUOTA; SecurityError/недоступный storage/get/set/key/remove — STORAGE_UNAVAILABLE. Неисправная или неподдерживаемая существующая запись защищена от обычной save (DRAFT_UNREADABLE). Raw остаётся в хранилище и доступен вызывающей стороне для восстановления. Сбой сохранения не меняет Document и не выдаётся за успешную запись; предыдущее значение остаётся действующим.
 
-В первой версии поддерживается одна coreRevision — контрольная 965dbfb… — и один RNG `lcg32-v1`. Полный validator проверяет форму payload/ограниченную глубину AST, рецепты через capacity API и лимиты, а затем для каждого блока вызывает соответствующий публичный генератор с сохранённым seed и сравнивает массив core-объектов с `tasks.map(t => t.math)`.
+Хранилище удерживает только одну последнюю проверенную запись: совпадение ключа и точной JSON-строки позволяет повторно открыть/сохранить её без разбора и проверки математики. Внешнее изменение записи требует полной проверки до открытия или перезаписи; повреждённая запись сохраняется для восстановления.
 
-Сравнение по точным значениям дерева: порядок массивов, AST group/узлы, представление дробей, варианты условий, единицы, ответы и все известные поля сохраняются. Порядок ключей JSON-объекта не является математическим различием. Несовпадение — `MATH_SNAPSHOT_MISMATCH`; ошибка генератора при такой проверке — ошибка импорта, **не** повод повторять с другим seed. Переданный hash коммита сам по себе не доказывает достоверность файла.
+LocalStorage не предоставляет atomic compare-and-swap между вкладками: read/check/set обнаруживает обычные stale/equal-revision конфликты, но не исключает одновременную гонку двух вкладок. Модель документа атомарна; транзакция между состоянием UI и хранилищем не обещается. Интерфейс должен сообщить об ошибке и оставить unsaved документ в памяти либо предложить JSON export; автоматическая подмена хранилища памятью не маскирует отказ.
 
-Этот replay проверяет контракт публичного ядра и согласованность рецепта, а не служит независимым аудитом самого ядра. Независимая математика остаётся задачей существующих регрессионных тестов. Цена решения — возможная холодная задержка импорта; преимущество — отсутствие копий закрытых учебных правил и всех 33 сценариев в document/validation.js.
+## 7. Проекции и Page
 
-Для новых блоков результат уже получен доверенным публичным генератором: второй вызов replay перед публикацией не нужен. Для точной копии и неизменённых ветвей также не нужна повторная генерация.
+Worksheet содержит условия/диаграмму без answer, steps и подсказывающих решений. Answers добавляет ответы. Solutions добавляет шаги: арифметические обратные действия, вычисления сравнения, дробные преобразования, последовательное обращение операций AST уравнения или готовые русские шаги word-renderer. Color/monochrome — явное поле profile для потребителя; существующий сайт/CSS не меняются. Все восемь семейств имеют plain-text проекцию; HTML не создаётся.
 
-Чтобы команды оформления/языка не запускали replay всех задач, корневые объекты, выданные create/deserialize/успешной командой, глубоко замораживаются и отмечаются **одним приватным WeakSet в validation.js**. Это отметка владения проверенным immutable snapshot, не второй источник данных и не кэш математических результатов. Записи не удерживают документы от GC и не сериализуются. Произвольный объект, включая самостоятельно замороженный, не принимается applyCommand/serialize как проверенный Document (`UNVALIDATED_DOCUMENT`); его поддержанный вход — deserialize с полной проверкой. Публичный `validateDocument(value)` только возвращает issues, не мутирует/замораживает и не регистрирует переданный объект.
+paginateDocument принимает `{settings?, metricsVersion?, gapMm?, columnGapMm?, measureTask, measureHeading?}`. Измерители возвращают положительную высоту в mm; ширина и frozen profile передаются аргументами. Нет DOM/предположения о шрифте. Возвращается `{source:{documentId,documentRevision},profile,pages}`; каждая Page содержит index, widthMm, heightMm и items со ссылками blockId/taskId и rect. Полные математические payload в страницы не копируются.
 
-Команды проверяют ownership, envelope, аргументы, ссылочную целостность, суммарные лимиты и изменяемую ветвь; неизменённый замороженный math повторно не проверяется. Импорт проверяет **весь** snapshot, затем отделяет владение, замораживает и регистрирует корень. Нельзя объявлять объект доверенным только по Object.freeze или правильной schemaVersion.
+A4 portrait/landscape и 1…4 колонки размещаются в исходном порядке, каждое задание ровно один раз. Блок переносится между заданиями; заголовок повторяется с continued только после фактического начала блока. Задание неделимо. TASK_TOO_TALL/LAYOUT_OVERFLOW/INVALID_MEASUREMENT явно отклоняют макет без обрезки/смены задач. Пустой Document даёт pages [].
 
-### JSON-контракт
+isPageSetCurrent проверяет source id/revision и весь profile, включая режим/цвет/locale/оформление, PRESENTATION_VERSION и metricsVersion; не строит проекцию всех задач заново. Версия ресурсов/renderer изменяется через PRESENTATION_VERSION, а измерений/шрифтов — через переданный metricsVersion. Page не сериализуется в Document и не становится вторым источником порядка/содержания.
 
-`serializeDocument` принимает только проверенный Document и возвращает UTF-8 JSON-представление с отступом 2 пробела и завершающим LF. Pages, локализованные DTO, WeakSet и runtime env не попадают в файл. Никаких новых ID, timestamps или RNG-вызовов при сохранении нет. Результат, превышающий 16 MiB в UTF-8, отклоняется; успешное сохранение должно оставаться читаемым тем же импортёром.
+## 8. Файлы и проверки
 
-`deserializeDocument` читает snapshot, выполняет полную проверку/replay-сравнение и возвращает **сохранённые** значения/ID/даты/revision; результат сравнения не подставляется вместо данных файла. Неисправный файл отклоняется целиком. Нельзя «починить» answer, пересортировать задачи, сократить дроби, заново выбрать templateVariant или обновить updatedAt при загрузке.
-
-Требуемые равенства: `deserialize(serialize(doc))` равно doc по JSON-значениям, а повторная сериализация собственного round-trip даёт тот же текст. Изменять порядок свойств математических объектов ради вычисления новых ID/хешей не требуется; публичный контракт не обещает одинаковые байты для произвольных внешних файлов с другой расстановкой ключей/пробелов.
-
-### Версии и ошибки
-
-`schemaVersion` меняется при несовместимом формате Document или вложенного CoreTask. `coreRevision` меняется при изменении математической реализации, `rngAlgorithm` — при смене PRNG. Revision документа и номер варианта к миграциям не относятся.
-
-Неизвестная schemaVersion/coreRevision/rngAlgorithm отклоняется явно (`UNSUPPORTED_SCHEMA`, `UNSUPPORTED_CORE`, `UNSUPPORTED_RNG`). v1 не обещает автоматически воспроизводить произвольные старые ядра. При следующем изменении core необходимо отдельно добавить проверенную совместимость/импорт поддерживаемой предыдущей версии; хранить все исторические движки или тихо генерировать новый лист не предлагается. Миграции, если реально появятся, будут явными функциями между конкретными версиями, с сохранением snapshot/ID или явной ошибкой; универсальный migration framework сейчас не нужен.
-
-Минимальные прочие коды: `INVALID_DOCUMENT`, `INVALID_SETTINGS`, `INVALID_PARAMS`, `LIMIT_EXCEEDED`, `ID_COLLISION`, `DOCUMENT_MISMATCH`, `REVISION_CONFLICT`, `BLOCK_NOT_FOUND`, `INVALID_POSITION`, `GENERATION_FAILED`, `MATH_SNAPSHOT_MISMATCH`, `EMPTY_DOCUMENT`. Ошибки генератора оборачиваются с cause и ID/путём блока; полный большой JSON в сообщение не включается. `validateDocument` возвращает issues с JSON-путями, а не частично нормализованный документ.
-
-## 10. Минимальная структура будущих файлов
-
-```text
+~~~text
 assets/js/generator/document/
-  index.js          # только публичные exports пяти функций
-  model.js          # создание, закрытый switch команд, ID/seed helpers, атомарная сборка
-  generators.js     # закрытая таблица восьми adapters: normalize/capacity/generate
-  validation.js     # envelope/limits/relations, полная replay-проверка, private ownership
-  serialization.js  # JSON boundary, проверка версии/размера, serialize/deserialize
-```
+  index.js          # публичный API
+  contracts.js      # wire constants, guards, ошибки, settings, RNG
+  generators.js     # восемь adapters только для явной генерации
+  snapshot.js       # математическая проверка сохранённых payload без replay
+  validation.js     # envelope/целостность, ownership и wire-фрагменты
+  model.js          # создание и атомарные команды
+  serialization.js  # JSON boundary
+  drafts.js         # LocalStorage с явными результатами ошибок
+  presentation.js   # read-only режимы/цветовой профиль всех семейств
+  layout.js         # производные страницы с внешними измерениями
+~~~
 
-Названия внутренних helpers уточняются при реализации, новый публичный framework не требуется. Поток зависимостей: index → model/serialization/validation; model → validation/generators; serialization → validation; validation → generators; generators → core. Обратных импортов из core/i18n в document нет. Ownership helpers внутренние, не re-export-ятся через index. Схемы и константы достаточно держать в validation.js; отдельные классы для каждого family и файл на каждую операцию не нужны.
+Новые тесты лежат непосредственно в `tests/generator/document-*.test.mjs`, helper — document-helpers.mjs; существующий CI glob их запускает без изменения workflow. Проверяются восемь семейств/четыре уровня, 33 word-сценария, все equation forms, исторические диапазоны/версии, повреждение, ID/count/лимиты, rollback, fresh duplicate/variant, reference identity, 1000 изменений оформления на 10000 задач, режимы/страницы и LocalStorage quota/security/conflicts/recovery. Существующие тесты не ослаблялись.
 
-Page описывается typedef/контрактом, но алгоритм измерения/пагинации принадлежит будущему layout-слою. Создавать сейчас пустые layout/, exporter/, persistence/, store/, cache/ или заготовки Worker не требуется. В текущем commit каталог document/ и перечисленные JS-файлы **не создаются**.
+Полный прогон на момент записи: **157 tests / 157 pass / 0 fail**, 18098.561 мс, Node v24.24.0. Базовый набор: 122/122, 17740.4666 мс. Отдельная проверка в Edge 159.0.4402.55 по локальному HTTP: 8 семейств / 24 задачи, настоящие Web Crypto и LocalStorage, save/load исторического snapshot, structural sharing, solutions/monochrome и Page — успешно. Ключ smoke-теста удалён, существующий сайт не открывался/не изменялся.
 
-## 11. План реализации после согласования
+## 9. Измеренная производительность и ограничения
 
-1. Добавить пять файлов, JSDoc DTO/инварианты, константы v1, проверку envelope/settings, ID/RNG helpers и пустой Document. Новые тесты — в отдельной области `tests/generator/document/`, без изменения математического ядра.
-2. Подключить закрытые adapters к восьми существующим публичным API, нормализацию defaults, capacity/ресурсные guard и coreRevision. Проверить реальные payload всех типов и разные структуры answer.
-3. Реализовать add/regenerate и атомарную обработку ошибок; затем duplicate/remove/move/settings/metadata/createVariant. Сначала поведение, без очередей и UI.
-4. Реализовать JSON boundary, полную bounded replay-проверку импорта, freeze/ownership, round-trip, отказ на неподдерживаемых версиях и повреждении данных.
-5. Проверить генерацию и сериализацию на допустимых больших документах, cold import/replay, память и время команд оформления. При проблемах сначала ограничить/измерить конкретный путь; не расширять архитектуру предположительно.
-6. Отдельным последующим этапом реализовать локализованную проекцию всех семейств и Page/layout, затем preview/export. Из этого решения не следует разрешения изменять UI на этапе реализации Document.
+Команда: `node --expose-gc tools/document_benchmark.mjs`. Xeon E5-2670 v2 @2.50GHz, Node 24.24.0. Один процесс; первый 30-задачный блок включает холодную подготовку comparison NORMAL, следующие используют core cache. На размер — 1000 реальных чередующихся правок оформления, median/p95. MiB — изменение живого heap после GC при создании блока, не пик и не измерение браузерной памяти. JSON сериализуется из уже подготовленных фрагментов, поэтому время формирования rope-строки не равно времени её записи на диск/в LocalStorage.
 
-Критерии будущих тестов:
+| Заданий | Генерация, ms | Правка median/p95, ms | Restore, ms | Solutions, ms | Pages, ms | Heap delta, MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| 30 | 65.10 | 0.106 / 0.174 | 4.04 | 0.95 | 1.13 | 4.05 |
+| 1000 | 37.51 | 0.097 / 0.116 | 52.33 | 2.71 | 2.48 | 0.84 |
+| 10000 | 342.86 | 0.101 / 0.113 | 453.36 | 21.47 | 27.60 | 7.82 |
 
-- Stable ID и полный math сохраняются после settings/title/перемещения, JSON round-trip и повторных preview/export; counters/env не вызываются при no-op/сохранении.
-- Regenerate заменяет только один блок: прежний Block.id сохраняется, все его Task.id новые, остальные ветви равны прежним. Изменение count/params фиксируется вместе с новым массивом задач.
-- Duplicate без RNG создаёт точные math-копии с новыми ID; изменение/регенерация копии не влияет на оригинал. Remove/move адресуют ID, не текущий индекс.
-- Ошибка при генерации, ID collision, превышение лимитов, отсутствующий target и конфликт ревизии не меняют исходный объект. Ошибка последнего блока нового варианта не возвращает частичный вариант.
-- Новый вариант сохраняет структуру/настройки, получает новые ID/seed и metadata; исходный Document неизменен. Межвариантная уникальность не проверяется как несуществующая гарантия.
-- Импорт отвергает дубли ID, неверный count/type/порядок/mathematical payload, неподдерживаемые версии, чрезмерные размер/глубину; не исправляет их молча. Explicit seed replay проверяется для всех восьми adapters.
-- Пока поддерживается только ru, другой locale вызывает `UNSUPPORTED_LOCALE` при нормализации settings/профиля, без fallback и без изменения math. Добавление перевода не требует регенерации задач.
-- Для будущего layout: каждый Task отображается ровно один раз в полном режиме, stale Page отвергается по source+profile, oversized Task приводит к явной ошибке, разбиение по страницам не меняет Doc.
+Время правки практически не зависит от числа задач: математика остаётся прежними объектами. 1000 проверок актуальности Page занимают около 10–14 ms без обхода заданий. Большой JSON импортируется/полностью проверяется синхронно (10000 задач — около 0.45 s в этом замере); это реальное ограничение, не обещание мгновенного UI. Размер LocalStorage quota зависит от окружения и может быть меньше 16 MiB формата: отказ явно обрабатывается, можно сохранить JSON отдельно.
 
-## 12. Обоснование, альтернативы и риски
-
-| Решение | Польза / ограничение |
-|---|---|
-| Сохранять готовые math, не только seeds | Повторный показ/экспорт не зависит от нового случайного выбора; больше JSON, зато сохраняются конкретные задания |
-| Точный core payload в конверте Task | Не теряются AST, дроби, неизвестные операнды, единицы и варианты; формат документа связан с явной версией payload |
-| Вложенные массивы, не глобальные таблицы entities | Порядок и владение видны сразу; не нужны синхронизация order/parentId/index и нормализованный store |
-| Один applyCommand и закрытый switch | Атомарность без command bus/плагинов; список операций конечный и обозримый |
-| Seed на блок | Перестановка/добавление не затрагивают соседей; для воспроизведения целого варианта сохраняется набор seed, master seed/хеширование ID не нужны |
-| Replay только на недоверенном импорте | Не дублируются закрытые учебные правила; импорт может быть медленным и требует поддерживаемой coreRevision |
-| Private WeakSet + deep freeze | Позволяет безопасно не повторять дорогой replay при смене языка/оформления; это небольшое runtime-состояние без собственной сериализации |
-| Page как производный snapshot ссылок | Пагинация/локализация не загрязняют исходные данные; stale-проекции нужно явно отбрасывать |
-
-Основные риски: холодный импорт/генерация на основном потоке; рост JSON/памяти на больших листах; необходимость отдельного решения совместимости при изменении core; отсутствие пока renderer для четырёх несловесных семейств и других языков; реальные метрики шрифтов/печатной вёрстки ещё не определены. Бюджеты v1 ограничивают масштаб, но не обещают мгновенную обработку. Worker, CSP, IndexedDB, undo/redo, совместное редактирование, ручное редактирование задач и глобальная уникальность вариантов не входят в это предложение.
-
-Не выбран вариант «регенерировать по seed при каждом render»: он сделал бы оформление зависимым от генерации и версии ядра. Не выбран единый строковый question/answer: это потеря математической структуры. Не выбран Document с сохранёнными страницами: это два конкурирующих источника порядка и содержания.
-
-## 13. Проверки текущего этапа
-
-До изменений: HEAD точно соответствует `965dbfb`, рабочее дерево и индекс чистые. Файл добавляется отдельно; stash не восстанавливается. Публичные API изучены по исходникам, математические payload примера получены read-only вызовами контрольного ядра.
-
-Фактическая проверка существующего ядра: `node --test tests/generator/*.test.mjs`, Node v24.24.0, **122 tests / 122 pass / 0 fail / 0 skipped / 0 cancelled**, 17101.9518 мс. Существующие тесты не менялись.
-
-Дополнительно read-only скриптом проверены три JSON-примера этого документа: синтаксис JSON, уникальность/формат ID, ссылки команды и страницы, count и точное совпадение math обоих блоков с результатами контрольных генераторов на указанных seed. Изменён только настоящий Markdown; результаты `git diff --check` и проверки whitespace нового файла успешны. Перед commit индекс отдельно проверяется на отсутствие посторонних файлов.
-
-На этом этапе не проверяется ещё несуществующая реализация Document/Page; критерии раздела 11 относятся к следующей разрешённой работе после согласования. Проверка удалённой ветки перед commit подтвердила исходный 965dbfb; push выполняется обычным fast-forward, без force и без изменения main.
+Реальные оставшиеся границы: только ru; для точной печати требуются реальные измерители шрифтов вызывающего приложения; LocalStorage недоступен/ограничен в некоторых режимах и не обеспечивает межвкладочную CAS-транзакцию; крупный импорт/генерация синхронны. Браузерная матрица ограничена проверенным Chromium. UX-интеграция, PDF/печать, Worker и публикация сайта не выполнялись и не требуются для самостоятельного документного слоя.
