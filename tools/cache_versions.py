@@ -9,7 +9,7 @@ import re
 import sys
 
 ROOT=Path(__file__).resolve().parents[1]
-ASSETS={"site.css":"assets/css/site.css","v2.css":"assets/css/v2.css",
+ASSETS={"download.css":"assets/css/download.css","site.css":"assets/css/site.css","v2.css":"assets/css/v2.css",
         "support.css":"assets/css/support.css","support.js":"assets/js/support.js",
         "reviews.css":"assets/css/reviews.css",
         "teachers.css":"assets/css/teachers.css",

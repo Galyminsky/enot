@@ -1,0 +1,18 @@
+/* Download cards: aligned content and compact channel actions. */
+.download-app-grid .v2-download-card { gap: 16px; }
+.download-app-grid .v2-download-identity { align-items: center; min-height: 0; }
+.download-app-grid .v2-download-logo { aspect-ratio: 1; object-fit: contain; }
+.download-app-grid .v2-download-actions { margin-top: 0; grid-template-rows: 1fr auto; }
+.download-app-grid .v2-download-buttons { display: flex; flex-wrap: wrap; align-items: stretch; gap: 12px; }
+.download-app-grid .v2-download-buttons > .button { flex: 1 1 8rem; width: auto; min-width: 0; padding-inline: 12px; }
+@media (min-width: 64rem) {
+  .download-app-grid { row-gap: 16px; }
+  .download-app-grid .v2-download-buttons { flex-wrap: nowrap; }
+  .download-app-grid .v2-download-buttons > .button { flex: 1 1 0; padding-inline: 8px; }
+  .download-app-grid .v2-download-actions { margin-top: auto; }
+  @supports (grid-template-rows: subgrid) {
+    .download-app-grid .v2-download-card { display: grid; grid-row: span 6; grid-template-rows: subgrid; row-gap: 16px; }
+    .download-app-grid .v2-download-actions { margin-top: 0; }
+    .download-app-grid .v2-download-card > .faq-item { align-self: start; }
+  }
+}
