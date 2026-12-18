@@ -144,7 +144,10 @@ def main():
                 assert badge.get_attribute("href").split("?", 1)[1].split("&", 1)[0] == f"id={package}"
                 expect(badge).to_have_attribute(
                     "data-goatcounter-click", f"google-play/{slug}/{slug}/{lang}/footer_badge")
-            for path, count in (("", 1), ("zadachenot/", 2), ("download/", 1)):
+            page.goto(BASE + prefix, wait_until="load")
+            expect(page.locator('main a[href$=".apk"]')).to_have_count(0)
+            expect(page.locator('header a[href="download/"]')).to_have_count(1)
+            for path, count in (("zadachenot/", 2), ("download/", 1)):
                 page.goto(BASE + prefix + path, wait_until="load")
                 buttons = page.locator('main a[href$="/zadachenot-v1.1/zadachenot-1.1.apk"]')
                 expect(buttons).to_have_count(count)
