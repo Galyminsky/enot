@@ -393,6 +393,8 @@ function renderPreview() {
 }
 function showPage() {
     const slot = $('paper-slot');
+    $('word-app-link').hidden = !pages.length || !!layoutError ||
+        !doc.blocks.some(block => isWord(block.type) && block.tasks.length > 0);
     slot.replaceChildren(pages.length ? paper(pages[page]) : make('p', 'gen-empty', 'Предпросмотр появится после добавления заданий.'));
     slot.dataset.zoom = String(zoom);
     $('zoom-label').textContent = mobileView === 'preview' && zoom === 75 ? 'По ширине' : `${zoom}%`;
