@@ -133,6 +133,24 @@ def main():
             expect(page.locator(".home-generator__badge")).to_have_count(2)
             expect(page.locator(".home-generator")).to_have_css("background-color", "rgb(247, 249, 252)")
 
+        # Each product owns its footer destination; APK labels match the unchanged file.
+        for prefix, lang, apk_label in (("", "ru", "Скачать APK 1.1"),
+                                        ("kk/", "kk", "APK 1.1 жүктеу")):
+            for slug, package in (("schetenot", "me.proton.jobforandroid.compositionofnumbers"),
+                                  ("zadachenot", "com.galyaminsky.zadachenot"),
+                                  ("speakenot", "com.galyaminsky.speakenot")):
+                page.goto(BASE + prefix + slug + "/", wait_until="load")
+                badge = page.locator("footer .footer-store__badge")
+                assert badge.get_attribute("href").split("?", 1)[1].split("&", 1)[0] == f"id={package}"
+                expect(badge).to_have_attribute(
+                    "data-goatcounter-click", f"google-play/{slug}/{slug}/{lang}/footer_badge")
+            for path, count in (("", 1), ("zadachenot/", 2), ("download/", 1)):
+                page.goto(BASE + prefix + path, wait_until="load")
+                buttons = page.locator('main a[href$="/zadachenot-v1.1/zadachenot-1.1.apk"]')
+                expect(buttons).to_have_count(count)
+                for button in buttons.all():
+                    expect(button).to_have_text(apk_label)
+
         # Real generator flows, using the same offline HTTPS routing and the actual CSP.
         g = ctx.new_page()
         g.set_viewport_size({"width": 1440, "height": 1100})
@@ -154,6 +172,26 @@ def main():
                 g.locator('#gen-dialog [name="wordType"]').select_option(word_type)
             g.locator('#gen-dialog [data-action="confirm-block"]').click()
             expect(g.locator("#gen-dialog")).to_be_hidden()
+
+        # The recommendation is specific to worksheets containing actual story problems.
+        promo = g.locator("#word-app-link a")
+        expect(promo).to_be_hidden()
+        add_family("movement", "geometry")
+        expect(promo).to_be_visible()
+        expect(promo).to_have_attribute("href", "/zadachenot/")
+        expect(promo).to_have_attribute(
+            "data-goatcounter-click", "generator-to-app/zadachenot/ru/word_preview")
+        g.set_viewport_size({"width": 390, "height": 820})
+        g.locator('.gen-mobile-tabs [data-action="preview"]').click()
+        expect(promo).to_be_visible()
+        assert g.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1")
+        g.set_viewport_size({"width": 1440, "height": 1100})
+        g.reload(wait_until="load")
+        expect(promo).to_be_visible()
+        g.locator('[data-action="menu"]').last.click()
+        g.locator('.gen-menu [data-action="remove"]').click()
+        expect(promo).to_be_hidden()
+        assert {b["type"] for b in snapshot()["blocks"]} == {"arithmetic"}
 
         # Keyboard focus follows logical controls across card replacement (F-01).
         difficulty = g.locator('#block-list [name="difficulty"]')
