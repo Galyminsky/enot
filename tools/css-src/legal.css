@@ -180,6 +180,12 @@
 .product-document-card__description { font-size:1rem; line-height:1.375; color:#566272; }
 .product-document-card:hover .product-document-card__title { text-decoration:underline; }
 @media (max-width:47.999rem) {
+  .product-hero.section--hero { padding-block:24px 32px; }
+  .product-hero .split { gap:20px; }
+  .product-hero__copy { --stack-gap:12px; }
+  .product-hero__logo { width:64px; }
+  .product-hero__copy .button-row { gap:8px; }
+  .product-hero__copy .button-row > .button { padding-block:12px; }
   .product-page .product-install { padding-block:40px; }
   .product-hero__identity > p { max-width:calc(100% - 154px); }
   .product-hero__identity { flex-wrap:wrap; }

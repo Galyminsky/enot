@@ -27,3 +27,8 @@
 .enot-reviews__link:hover { text-decoration:underline; }
 @media(min-width:64rem) { .enot-reviews__grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(forced-colors:active) { .enot-review { border:1px solid CanvasText; } .enot-rating__star,.enot-review__stars { color:CanvasText; } }
+
+/* Keep all three existing rating metrics in a single row when the phone has room. */
+@media(min-width:360px) and (max-width:47.999rem) {
+  .product-hero__copy .enot-rating__metrics { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+}

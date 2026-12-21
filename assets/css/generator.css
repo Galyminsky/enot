@@ -92,3 +92,13 @@
 .gen-workspace{grid-template-rows:auto}.gen-constructor{grid-row:1}.gen-right{grid-column:2;grid-row:1;position:sticky;top:12px;min-width:0;align-self:start}.gen-preview{position:static}.gen-export{margin-bottom:16px}.gen-canvas{justify-content:safe center}.gen-canvas:before{top:10px}.gen-canvas #paper-slot{max-width:none}.gen-expanded .gen-block-meta{display:none}.gen-quick-export{width:100%;margin-top:-12px;margin-bottom:12px}.generator-page .gen-main .gen-nav{color:var(--color-primary)}
 @media(min-width:1200px){.generator-page .site-nav .gen-nav[aria-current=page]{background:transparent}.gen-preview-shell{padding-bottom:0}}
 @media(max-width:850px){.gen-right{width:100%;position:static;display:grid;gap:24px}.gen-export{margin:0}.gen-expanded .gen-block-meta{display:block}.gen-quick-export{display:flex!important}.gen-mobile-tabs:has([data-action=preview][aria-pressed=true])+.gen-quick-export{display:none!important}}
+
+/* Keep the mobile workspace free of floating support controls. */
+@media (max-width:850px) {
+  .generator-page .enot-support-fab {
+    position:static; inset:auto; width:fit-content; max-width:calc(100% - 40px);
+    min-width:0; min-height:48px; margin:0 auto 24px; padding:0 20px;
+    border-radius:16px; white-space:normal;
+  }
+  .generator-page .enot-support-fab > span { display:inline; }
+}

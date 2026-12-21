@@ -60,7 +60,11 @@
 .v2-header .site-nav .nav-link--generator{color:var(--color-primary)}
 .v2-header .site-nav .nav-link{white-space:normal;overflow-wrap:anywhere;min-width:0}
 .v2-header .site-nav .brand-name{white-space:normal;overflow-wrap:anywhere}
-@media(max-width:47.999rem){.v2-header .site-nav .nav-link--generator{grid-column:1/-1}}
+@media(max-width:47.999rem){
+  .v2-header .header-inner{gap:8px;padding-block:8px}
+  .v2-header .site-nav{gap:2px;padding:3px}
+  .v2-header .site-nav .nav-link--generator{grid-column:1/-1}
+}
 @media(min-width:48rem) and (max-width:74.999rem){.v2-header .site-nav{grid-template-columns:repeat(7,minmax(0,1fr))}.v2-header .site-nav .nav-link{padding-inline:2px;font-size:.9375rem}}
 @media(min-width:75rem){.v2-header .site-nav{flex-wrap:wrap}.v2-header .site-nav .nav-link{padding-inline:4px;font-size:clamp(.9375rem,1.15vw,1.125rem)}}
 .home-generator .split{gap:32px;align-items:center}.home-generator .stack{--stack-gap:16px}.home-generator__art{max-width:600px}.home-generator__art .v2-pair{padding:clamp(12px,2vw,28px) clamp(12px,2.5vw,36px);gap:clamp(12px,2vw,24px)}
