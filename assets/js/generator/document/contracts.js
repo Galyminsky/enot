@@ -87,7 +87,7 @@ export function normalizeSettings(input = {}, base = DEFAULT_SETTINGS) {
   fields(input, [], ['locale', 'mode', 'colorMode', 'page', 'style'], '/settings');
   const pick = (object, key, fallback) => object[key] === undefined ? fallback : object[key];
   const locale = pick(input, 'locale', base.locale), mode = pick(input, 'mode', base.mode), colorMode = pick(input, 'colorMode', base.colorMode);
-  requireValue(locale === 'ru', 'UNSUPPORTED_LOCALE', '/settings/locale');
+  requireValue(['ru', 'en'].includes(locale), 'UNSUPPORTED_LOCALE', '/settings/locale');
   requireValue(['worksheet', 'answers', 'solutions'].includes(mode), 'INVALID_SETTINGS', '/settings/mode');
   requireValue(['color', 'monochrome'].includes(colorMode), 'INVALID_SETTINGS', '/settings/colorMode');
   const page = input.page === undefined ? {} : input.page, style = input.style === undefined ? {} : input.style;

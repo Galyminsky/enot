@@ -19,10 +19,12 @@ const phrases = Object.freeze([
 ]);
 // UUIDs are random. Deriving the phrase from the document ID keeps old drafts and
 // repeated exports stable without a schema migration or any new persistent data.
-export function encouragement(id) {
+const phrasesEn = ['You can do it!','Enot believes in you!','Work calmly and carefully.','Believe in yourself!','Checking your work is a good habit.','Do not be afraid of mistakes.','Every attempt is a step forward.','Try again if you need to.','You have what it takes to try.','Think, calculate, check!','Start with what you know.','Pay attention to every sign.','Take your time and think.','Mistakes help you learn.','You can find a solution.','Take it one step at a time.','Celebrate small successes.','Check how you wrote your answer.','Enjoy doing math!','Confidence comes with practice.','Think first, then solve.','Every exercise has a solution.','Keep trying!','Careful thinking helps.','Remember to check your calculations.','You learn with every exercise.','Choose your own way to solve it.','Make each step clear.','Try different methods.','Enot wishes you good luck!','Trust what you know.','It all starts with one step.'];
+const tr = (locale, ru, en) => locale === 'en' ? en : ru;
+export function encouragement(id, locale = 'ru') {
     let hash = 2166136261;
     for (const ch of id) hash = Math.imul(hash ^ ch.codePointAt(0), 16777619);
-    return phrases[(hash >>> 0) % phrases.length];
+    return (locale === "en" ? phrasesEn : phrases)[(hash >>> 0) % phrases.length];
 }
 const txt = (value,x,y,size=14,weight=400,color=INK,align='left') => ({kind:'text',value:String(value),x,y,size,weight,color,align});
 const line = (x,y,x2,y2,color=RULE,weight=.65) => ({kind:'line',x,y,x2,y2,color,weight});
@@ -100,14 +102,14 @@ function fractionSolutionRows(ops,value,x,y,width,measure,mono) {
     if(row.length){stack(row,measure,ops,x,y+h+18,mono);h+=39;}
     return h;
 }
-function fractionTokens(m, mixed) {
+function fractionTokens(m, mixed, locale) {
     const s=m.source;
-    const label=m.type==='numerator'?'Числитель':'Знаменатель';
+    const label=m.type==='numerator'?tr(locale,'Числитель','Numerator'):tr(locale,'Знаменатель','Denominator');
     switch(m.type) {
-        case 'identify-fraction': return [...(mixed?['Запиши дробь:']:[]),{kind:'diagram',total:m.totalParts,shaded:m.shadedParts},'=',fracBlank];
+        case 'identify-fraction': return [...(mixed?[tr(locale,'Запиши дробь:','Write fraction:')]:[]),{kind:'diagram',total:m.totalParts,shaded:m.shadedParts},'=',fracBlank];
         case 'numerator': case 'denominator': return [frac(s),label,blank(36)];
-        case 'reduce': return [...(mixed?['Сократи:']:[]),frac(s),'=',fracBlank];
-        case 'to-mixed-number': return [...(mixed?['Выдели целую часть:']:[]),frac(s),'=',blank(24),fracBlank];
+        case 'reduce': return [...(mixed?[tr(locale,'Сократи:','Simplify:')]:[]),frac(s),'=',fracBlank];
+        case 'to-mixed-number': return [...(mixed?[tr(locale,'Выдели целую часть:','Mixed number:')]:[]),frac(s),'=',blank(24),fracBlank];
         case 'compare': return [frac(m.left),blank(22),frac(m.right)];
         case 'addition': case 'subtraction': return [frac(m.left),m.type==='addition'?'+':'−',frac(m.right),'=',fracBlank];
         default: throw Error('UNKNOWN_FRACTION');
@@ -125,7 +127,7 @@ function numericTokens(statement,answerWidth=38) {
     const [a,b]=statement.split(marker);
     return [a.trim(),blank(marker==='?'?22:answerWidth),b.trim()].filter(t=>t!=='');
 }
-function taskLayout(task,block,width,measure,solutions,mono,columns=1) {
+function taskLayout(task,block,width,measure,solutions,mono,columns=1,locale="ru") {
     const ops=[],m=task.math, type=block.type, number=task.number+'.';
     const numWidth=Math.max(20,measure(number,10)+2), start=numWidth+6;
     const mark=(y=14)=>ops.push(txt(number,0,y,10,400,MUTED));
@@ -140,13 +142,13 @@ function taskLayout(task,block,width,measure,solutions,mono,columns=1) {
             // Render mathematical fractions in both the exercise and the answer, not slash strings.
             const raw=task.statement.match(/\d+\/\d+/g)||[];
             if(raw.length) h+=fractionSolutionRows(ops,task.statement.replace('□',task.answer).replace('?',task.answer),start,h,width-start,measure,mono);
-            else h+=textRows(ops,'Определи дробь.',start,h,width-start,measure,12);
+            else h+=textRows(ops,tr(locale,'Определи дробь.','Identify the fraction.'),start,h,width-start,measure,12);
         } else h+=textRows(ops,task.statement,start,h,width-start,measure,13);
         for(const step of task.steps||[]) {
             const s=typeof step==='string'?step:[step.expression,step.explanation].filter(Boolean).join(' · ');
             if(s)h+=(type==='fractions'&&/\d+\/\d+/.test(s)?fractionSolutionRows(ops,s,start,h+3,width-start,measure,mono):textRows(ops,s,start,h+3,width-start,measure,12))+3;
         }
-        h+=(type==='fractions'&&/\d+\/\d+/.test(task.answer)?fractionSolutionRows(ops,'Ответ: '+task.answer,start,h+3,width-start,measure,mono):textRows(ops,'Ответ: '+task.answer,start,h+3,width-start,measure,12,600))+3;
+        h+=(type==='fractions'&&/\d+\/\d+/.test(task.answer)?fractionSolutionRows(ops,tr(locale,'Ответ: ','Answer: ')+task.answer,start,h+3,width-start,measure,mono):textRows(ops,tr(locale,'Ответ: ','Answer: ')+task.answer,start,h+3,width-start,measure,12,600))+3;
         return {ops,h:h+3};
     }
     if(type==='arithmetic'||type==='comparison') {
@@ -155,7 +157,7 @@ function taskLayout(task,block,width,measure,solutions,mono,columns=1) {
         return {ops,h:22,fits:start+used<=width+.01};
     }
     if(type==='fractions') {
-        mark(23);const used=stack(fractionTokens(m,block.params.type==='mixed'),measure,ops,start,18,mono);
+        mark(23);const used=stack(fractionTokens(m,block.params.type==='mixed',locale),measure,ops,start,18,mono);
         return {ops,h:39,fits:start+used<=width+.01};
     }
     if(type==='equations') {
@@ -166,29 +168,29 @@ function taskLayout(task,block,width,measure,solutions,mono,columns=1) {
     // Word problems reserve writing space directly beneath their statement.
     let h=textRows(ops,number+'  '+task.statement,0,0,width,measure,12)+7;
     h+=grid(ops,0,h,width,(columns===2?12:8)+(block.params.difficulty==='HARD'?2:0),mono);
-    h+=7;ops.push(txt('Ответ:',0,h+10,10,400,MUTED),line(36,h+13,width,h+13));
+    h+=7;ops.push(txt(tr(locale,'Ответ:','Answer:'),0,h+10,10,400,MUTED),line(36,h+13,width,h+13));
     return {ops,h:h+18};
 }
-function columnsFor(tasks,b,measure,solutions,mono) {
+function columnsFor(tasks,b,measure,solutions,mono,locale) {
     let max=solutions?(words.has(b.type)||b.type==='fractions'?1:b.type==='equations'?2:3):b.type==='arithmetic'||b.type==='comparison'?3:2;
     for(let columns=max;columns>=1;columns--) {
         const width=(C-G*(columns-1))/columns;
-        const layouts=tasks.map(t=>taskLayout(t,b,width,measure,solutions,mono));
+        const layouts=tasks.map(t=>taskLayout(t,b,width,measure,solutions,mono,1,locale));
         if(layouts.every(t=>t.fits!==false))return {columns,width,layouts};
     }
     throw Error('TASK_TOO_WIDE');
 }
 // A4 print master: Figma 1220:5877 / 1220:5897. All offsets in PDF points.
-function header(doc,options,measure,solutions,mono) {
-    const ops=[],accent=mono?'#555555':BLUE,title=doc.metadata.title||'Математические задания';
+function header(doc,options,measure,solutions,mono,locale) {
+    const ops=[],accent=mono?'#555555':BLUE,title=doc.metadata.title||tr(locale,'Математические задания','Math exercises');
     const titleRows=wrap(title,C-162,measure,26,800);
     titleRows.forEach((row,i)=>ops.push(txt(row,M,M+26+i*35,26,800,mono?INK:'#292522')));
     ops.push({kind:'logo',x:W-M-150,y:M,w:150,h:49,mono});
     const categoryTop=M+Math.max(43,titleRows.length*35+8);
-    ops.push(txt('МАТЕМАТИКА  /  '+(solutions?'ОТВЕТЫ И РЕШЕНИЯ':'РАБОЧИЙ ЛИСТ'),M,categoryTop+9,9,700,accent));
+    ops.push(txt(tr(locale,'МАТЕМАТИКА  /  ','MATHEMATICS  /  ')+(solutions?tr(locale,'ОТВЕТЫ И РЕШЕНИЯ','ANSWERS AND SOLUTIONS'):tr(locale,'РАБОЧИЙ ЛИСТ','WORKSHEET')),M,categoryTop+9,9,700,accent));
     let y=Math.max(M+49,categoryTop+12);
     if(!solutions) {
-        const fields=[...(options.name?[['Имя',288.28]]:[]),...(options.class?[['Класс',76]]:[]),...(options.date?[['Дата',143]]:[])];
+        const fields=[...(options.name?[[tr(locale,'Имя','Name'),288.28]]:[]),...(options.class?[[tr(locale,'Класс','Grade'),76]]:[]),...(options.date?[[tr(locale,'Дата','Date'),143]]:[])];
         if(fields.length) {
             y+=8;
             const gap=10,available=C-gap*(fields.length-1),total=fields.reduce((n,[,w])=>n+w,0);
@@ -203,23 +205,23 @@ function header(doc,options,measure,solutions,mono) {
     }
     return {ops,y:y+24};
 }
-function headingOps(label,index,continued,measure,mono,example) {
+function headingOps(label,index,continued,measure,mono,example,locale) {
     const ops=[txt(String(index+1).padStart(2,'0'),0,13,11,700,mono?MUTED:BLUE)];
-    let h=textRows(ops,label+(continued?' (продолжение)':''),29,0,C-29,measure,15,700)+6;
-    if(example&&!continued)h+=textRows(ops,'Пример решения: '+example,0,h,C,measure,11,400,MUTED)+5;
+    let h=textRows(ops,label+(continued?tr(locale,' (продолжение)',' (continued)'):''),29,0,C-29,measure,15,700)+6;
+    if(example&&!continued)h+=textRows(ops,tr(locale,'Пример решения: ','Worked example: ')+example,0,h,C,measure,11,400,MUTED)+5;
     return {ops,h};
 }
 export function buildPrintPages(doc,projection,options,heading,exampleFor) {
     if(!doc.blocks.length)return [];
-    const measure=measureContext(),solutions=projection.profile.mode!=='worksheet',mono=projection.profile.colorMode==='monochrome';
-    const head=header(doc,options,measure,solutions,mono),bottom=H-M-17.5-18;
+    const locale=projection.profile.locale, measure=measureContext(),solutions=projection.profile.mode!=='worksheet',mono=projection.profile.colorMode==='monochrome';
+    const head=header(doc,options,measure,solutions,mono,locale),bottom=H-M-17.5-18;
     if(head.y>=bottom)throw Error('TITLE_TOO_TALL');
     const pages=[];let page,y,blockCount;
-    const next=()=>{page={ops:[...head.ops],taskNumbers:[],blocks:[],mono,solutions};pages.push(page);y=head.y;blockCount=0;};next();
+    const next=()=>{page={ops:[...head.ops],taskNumbers:[],blocks:[],mono,solutions,locale};pages.push(page);y=head.y;blockCount=0;};next();
     for(const [i,b] of doc.blocks.entries()) {
         const projected=projection.blocks[i].tasks.map((t,j)=>({...t,math:b.tasks[j].math}));
         const wordWorksheet=words.has(b.type)&&!solutions;
-        const regular=wordWorksheet?null:columnsFor(projected,b,measure,solutions,mono);
+        const regular=wordWorksheet?null:columnsFor(projected,b,measure,solutions,mono,locale);
         const half=(C-G)/2;
         const short=t=>wrap(t.number+'  '+t.statement,half,measure,12).length<=5;
         let j=0,started=false,needsHeading=true;
@@ -229,13 +231,13 @@ export function buildPrintPages(doc,projection,options,heading,exampleFor) {
             // final tasks use the full width. Do not split a row across pages.
             const columns=wordWorksheet?(j+1<projected.length&&short(projected[j])&&short(projected[j+1])?2:1):regular.columns;
             const width=wordWorksheet?(columns===2?half:C):regular.width;
-            const row=wordWorksheet?projected.slice(j,j+columns).map(t=>taskLayout(t,b,width,measure,solutions,mono,columns)):regular.layouts.slice(j,j+columns);
+            const row=wordWorksheet?projected.slice(j,j+columns).map(t=>taskLayout(t,b,width,measure,solutions,mono,columns,locale)):regular.layouts.slice(j,j+columns);
             const height=Math.max(...row.map(r=>r.h));
-            let h=needsHeading?headingOps(heading(b),i,started,measure,mono,options.example&&!solutions?exampleFor(b):null):null;
+            let h=needsHeading?headingOps(heading(b),i,started,measure,mono,options.example&&!solutions?exampleFor(b):null,locale):null;
             let gap=needsHeading&&blockCount?14:0;
             if(y+gap+(h?.h||0)+height>bottom) {
                 if(!page.taskNumbers.length)throw Error('TASK_TOO_TALL');
-                next();needsHeading=true;gap=0;h=headingOps(heading(b),i,started,measure,mono,options.example&&!solutions?exampleFor(b):null);
+                next();needsHeading=true;gap=0;h=headingOps(heading(b),i,started,measure,mono,options.example&&!solutions?exampleFor(b):null,locale);
             }
             if(y+gap+(h?.h||0)+height>bottom)throw Error('TASK_TOO_TALL');
             if(needsHeading){y+=gap;page.ops.push(...translate(h.ops,M,y));y+=h.h;page.blocks.push(b.id);blockCount++;needsHeading=false;}
@@ -244,7 +246,7 @@ export function buildPrintPages(doc,projection,options,heading,exampleFor) {
             y+=height+(b.type==='fractions'?5:3);j+=row.length;started=true;
         }
     }
-    const phrase=encouragement(doc.id);
+    const phrase=encouragement(doc.id,locale);
     pages.forEach((p,i)=>{const y=H-M-17.5;p.ops.push(line(M,y,W-M,y,RULE,.5),txt('enot.kids',M,y+14,9,600,MUTED),txt(`${i+1} / ${pages.length}`,W-M,y+14,9,400,MUTED,'right'));if(!solutions)p.ops.push(txt(phrase,W/2,y+14,8,400,MUTED,'center'));});
     // Neutralize only the two tinted gray tokens; color sheets keep their palette.
     if(mono) for(const page of pages) for(const op of page.ops) for(const key of ['color','stroke']) {
@@ -258,7 +260,7 @@ let svgSerial=0;
 function svg(tag,attributes={}) {const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attributes))n.setAttribute(k,String(v));return n;}
 export function renderPrintSheet(page) {
     const filterId='gen-logo-gray-'+(++svgSerial);
-    const s=svg('svg',{viewBox:`0 0 ${W} ${H}`,xmlns:NS,role:'img','aria-label':`Рабочий лист: ${page.taskNumbers.length} заданий`,class:'gen-sheet-svg'});
+    const s=svg('svg',{viewBox:`0 0 ${W} ${H}`,xmlns:NS,role:'img','aria-label':tr(page.locale,`Рабочий лист: ${page.taskNumbers.length} заданий`,`Worksheet: ${page.taskNumbers.length} exercises`),class:'gen-sheet-svg'});
     s.append(svg('rect',{x:0,y:0,width:W,height:H,fill:'white'}));
     // Filter is scoped to the SVG image; all remaining grayscale colors are explicit.
     if(page.mono){const defs=svg('defs'),filter=svg('filter',{id:filterId,'color-interpolation-filters':'sRGB'});filter.append(svg('feColorMatrix',{type:'saturate',values:0}));defs.append(filter);s.append(defs);}

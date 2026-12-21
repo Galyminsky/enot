@@ -28,7 +28,9 @@ def count_label():
         return "отзыва"
     return "отзывов"
 
-def fields(kk):
+def fields(kk, en=False):
+    if en:
+        return {"score": SCORE.replace(",", "."), "count": str(COUNT), "count_label": "review" if COUNT == 1 else "reviews", "downloads": DOWNLOADS, "downloads_label": "downloads", "updated": f"Google Play data as of {UPDATED.strftime('%B')} {UPDATED.day}, {UPDATED.year}."}
     updated = (
         f"Google Play деректері, {UPDATED.year} жылғы {UPDATED.day} {MONTHS_KK[UPDATED.month-1]}"
         if kk else
@@ -48,11 +50,11 @@ def main():
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
     dirty = []
-    for rel in ("index.html", "schetenot/index.html", "kk/index.html", "kk/schetenot/index.html"):
+    for rel in ("index.html", "schetenot/index.html", "kk/index.html", "kk/schetenot/index.html", "en/index.html", "en/schetenot/index.html"):
         path = ROOT / rel
         original = path.read_text(encoding="utf-8")
         updated = original
-        for key, value in fields(rel.startswith("kk/")).items():
+        for key, value in fields(rel.startswith("kk/"), rel.startswith("en/")).items():
             pattern = rf'(<span data-rating-field="{key}">)[^<]*(</span>)'
             updated, count = re.subn(pattern, lambda m: m[1] + escape(value, quote=False) + m[2], updated)
             if count != 1:

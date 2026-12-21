@@ -1,5 +1,5 @@
-import { buildPrintPages, renderPrintSheet } from './print-layout.js?v=94b9630f09f6';
-import { createPrintPdf } from './print-pdf.js?v=38aca739ec03';
+import { buildPrintPages, renderPrintSheet } from './print-layout.js?v=871ac139c1ef';
+import { createPrintPdf } from './print-pdf.js?v=9bfdb3904fc1';
 import { createDocument, applyCommand, createProjection, createDraftStore } from './document/index.js';
 import { arithmeticCapacity } from './core/arithmetic.js';
 import { comparisonCapacity, MAX_COMPARISON_BLOCK_SIZE } from './core/comparison.js';
@@ -9,6 +9,8 @@ import { movementCapacity, movementScenarios } from './core/word-problems/moveme
 import { geometryCapacity, geometryScenarios } from './core/word-problems/geometry.js';
 import { shoppingCapacity, shoppingScenarios } from './core/word-problems/shopping.js';
 import { workCapacity, workScenarios } from './core/word-problems/work.js';
+const lang = document.documentElement.lang === 'en' ? 'en' : 'ru';
+const tr = (ru, en) => lang === 'en' ? en : ru;
 const $ = id => document.getElementById(id);
 const make = (tag, cls = '', text) => {
     const e = document.createElement(tag);
@@ -28,27 +30,27 @@ const btn = (text, action, cls = 'gen-button') => {
     e.dataset.action = action;
     return e;
 };
-const levels = { TEST: 'Начальная', EASY: 'Лёгкая', NORMAL: 'Средняя', HARD: 'Сложная' };
-const families = { arithmetic: 'Арифметика', comparison: 'Сравнение', fractions: 'Дроби', equations: 'Уравнения', movement: 'Движение', geometry: 'Геометрия', shopping: 'Покупки', work: 'Работа' };
-const ops = { addition: 'Сложение', subtraction: 'Вычитание', multiplication: 'Умножение', division: 'Деление' };
-const formats = { result: 'Найти результат', 'missing-operand': 'Пропущенное число', mixed: 'Смешанный' };
-const fractionHeadings = { 'identify-fraction':'Запиши закрашенную часть', numerator:'Запиши числитель', denominator:'Запиши знаменатель', compare:'Сравни дроби', reduce:'Сократи дроби', addition:'Сложи дроби', subtraction:'Вычти дроби', 'to-mixed-number':'Выдели целую часть', mixed:'Выполни задания с дробями' };
-const fractionNames = { mixed: 'Смешанные', 'identify-fraction': 'Определить дробь', numerator: 'Числитель', denominator: 'Знаменатель', compare: 'Сравнить дроби', reduce: 'Сократить дробь', addition: 'Сложение дробей', subtraction: 'Вычитание дробей', 'to-mixed-number': 'Выделить целую часть' };
-const scenarios = { mixed: 'Смешанные', DISTANCE: 'Расстояние', SPEED: 'Скорость', TIME: 'Время', MEETING: 'Встречное движение', OPPOSITE_DIRECTIONS: 'Противоположное движение', CATCH_UP: 'Вдогонку', SQUARE_PERIMETER: 'Периметр квадрата', SQUARE_AREA: 'Площадь квадрата', RECTANGLE_AREA: 'Площадь прямоугольника', RECTANGLE_SIDE_BY_AREA: 'Сторона по площади', SQUARE_SIDE_BY_PERIMETER: 'Сторона квадрата по периметру', RECTANGLE_PERIMETER: 'Периметр прямоугольника', RECTANGLE_SIDE_BY_PERIMETER: 'Сторона по периметру', SQUARE_AREA_FROM_PERIMETER: 'Площадь квадрата по периметру', RECTANGLE_AREA_FROM_PERIMETER: 'Площадь по периметру', RECTANGLE_PERIMETER_FROM_AREA: 'Периметр по площади', ENLARGED_SQUARE_AREA: 'Увеличение площади квадрата', REDUCED_RECTANGLE_PERIMETER: 'Уменьшение периметра', COMPARE_RECTANGLE_AREAS: 'Сравнение площадей', RECTANGLE_AREA_INCREASE: 'Увеличение площади', COST: 'Стоимость', PRICE: 'Цена', QUANTITY: 'Количество', CHANGE: 'Сдача', TOTAL: 'Общая стоимость', REMAINDER: 'Остаток', VOLUME: 'Объём работы', PRODUCTIVITY: 'Производительность', JOINT_PRODUCTIVITY: 'Совместная производительность', JOINT_WORK: 'Совместная работа', JOINT_TIME: 'Время совместной работы', REMAINING: 'Оставшаяся работа' };
-const eqNames = { mixed: 'Смешанные', X_PLUS_A: 'x + a = b', A_PLUS_X: 'a + x = b', X_MINUS_A: 'x − a = b', A_MINUS_X: 'a − x = b', ADD_RESULT: 'x = a + b', SUBTRACT_RESULT: 'x = a − b', X_TIMES_A: 'x × a = b', A_TIMES_X: 'a × x = b', MULTIPLY_RESULT: 'x = a × b', X_DIV_A: 'x ÷ a = b', A_DIV_X: 'a ÷ x = b', DIVIDE_RESULT: 'x = a ÷ b' };
+const levels = { TEST: tr("Начальная", "Starter"), EASY: tr("Лёгкая", "Easy"), NORMAL: tr("Средняя", "Intermediate"), HARD: tr("Сложная", "Advanced") };
+const families = { arithmetic: tr("Арифметика", "Arithmetic"), comparison: tr("Сравнение", "Comparison"), fractions: tr("Дроби", "Fractions"), equations: tr("Уравнения", "Equations"), movement: tr("Движение", "Motion"), geometry: tr("Геометрия", "Geometry"), shopping: tr("Покупки", "Shopping"), work: tr("Работа", "Work rates") };
+const ops = { addition: tr("Сложение", "Addition"), subtraction: tr("Вычитание", "Subtraction"), multiplication: tr("Умножение", "Multiplication"), division: tr("Деление", "Division") };
+const formats = { result: tr("Найти результат", "Find the result"), 'missing-operand': tr("Пропущенное число", "Missing number"), mixed: tr("Смешанный", "Mixed") };
+const fractionHeadings = { 'identify-fraction':tr("Запиши закрашенную часть", "Write the shaded fraction"), numerator:tr("Запиши числитель", "Write the numerator"), denominator:tr("Запиши знаменатель", "Write the denominator"), compare:tr("Сравни дроби", "Compare the fractions"), reduce:tr("Сократи дроби", "Simplify the fractions"), addition:tr("Сложи дроби", "Add the fractions"), subtraction:tr("Вычти дроби", "Subtract the fractions"), 'to-mixed-number':tr("Выдели целую часть", "Convert to mixed numbers"), mixed:tr("Выполни задания с дробями", "Complete the fraction exercises") };
+const fractionNames = { mixed: tr("Смешанные", "Mixed"), 'identify-fraction': tr("Определить дробь", "Identify a fraction"), numerator: tr("Числитель", "Numerator"), denominator: tr("Знаменатель", "Denominator"), compare: tr("Сравнить дроби", "Compare fractions"), reduce: tr("Сократить дробь", "Simplify fractions"), addition: tr("Сложение дробей", "Adding fractions"), subtraction: tr("Вычитание дробей", "Subtracting fractions"), 'to-mixed-number': tr("Выделить целую часть", "Convert to a mixed number") };
+const scenarios = { mixed: tr("Смешанные", "Mixed"), DISTANCE: tr("Расстояние", "Distance"), SPEED: tr("Скорость", "Speed"), TIME: tr("Время", "Time"), MEETING: tr("Встречное движение", "Moving towards each other"), OPPOSITE_DIRECTIONS: tr("Противоположное движение", "Moving apart"), CATCH_UP: tr("Вдогонку", "Catching up"), SQUARE_PERIMETER: tr("Периметр квадрата", "Square perimeter"), SQUARE_AREA: tr("Площадь квадрата", "Square area"), RECTANGLE_AREA: tr("Площадь прямоугольника", "Rectangle area"), RECTANGLE_SIDE_BY_AREA: tr("Сторона по площади", "Side length from area"), SQUARE_SIDE_BY_PERIMETER: tr("Сторона квадрата по периметру", "Square side from perimeter"), RECTANGLE_PERIMETER: tr("Периметр прямоугольника", "Rectangle perimeter"), RECTANGLE_SIDE_BY_PERIMETER: tr("Сторона по периметру", "Side length from perimeter"), SQUARE_AREA_FROM_PERIMETER: tr("Площадь квадрата по периметру", "Square area from perimeter"), RECTANGLE_AREA_FROM_PERIMETER: tr("Площадь по периметру", "Area from perimeter"), RECTANGLE_PERIMETER_FROM_AREA: tr("Периметр по площади", "Perimeter from area"), ENLARGED_SQUARE_AREA: tr("Увеличение площади квадрата", "Enlarging a square"), REDUCED_RECTANGLE_PERIMETER: tr("Уменьшение периметра", "Reducing perimeter"), COMPARE_RECTANGLE_AREAS: tr("Сравнение площадей", "Comparing areas"), RECTANGLE_AREA_INCREASE: tr("Увеличение площади", "Increase in area"), COST: tr("Стоимость", "Cost"), PRICE: tr("Цена", "Unit price"), QUANTITY: tr("Количество", "Quantity"), CHANGE: tr("Сдача", "Change"), TOTAL: tr("Общая стоимость", "Total cost"), REMAINDER: tr("Остаток", "Money remaining"), VOLUME: tr("Объём работы", "Amount of work"), PRODUCTIVITY: tr("Производительность", "Work rate"), JOINT_PRODUCTIVITY: tr("Совместная производительность", "Combined work rate"), JOINT_WORK: tr("Совместная работа", "Working together"), JOINT_TIME: tr("Время совместной работы", "Time working together"), REMAINING: tr("Оставшаяся работа", "Remaining work") };
+const eqNames = { mixed: tr("Смешанные", "Mixed"), X_PLUS_A: 'x + a = b', A_PLUS_X: 'a + x = b', X_MINUS_A: 'x − a = b', A_MINUS_X: 'a − x = b', ADD_RESULT: 'x = a + b', SUBTRACT_RESULT: 'x = a − b', X_TIMES_A: 'x × a = b', A_TIMES_X: 'a × x = b', MULTIPLY_RESULT: 'x = a × b', X_DIV_A: 'x ÷ a = b', A_DIV_X: 'a ÷ x = b', DIVIDE_RESULT: 'x = a ÷ b' };
 for (const l of ['NORMAL', 'HARD'])
     for (let i = 1; i <= 8; i++)
-        eqNames[`${l}_${i}`] = `Составное уравнение ${i}`;
+        eqNames[`${l}_${i}`] = tr(`Составное уравнение ${i}`, `Multi-step equation ${i}`);
 const isWord = t => ['movement', 'geometry', 'shopping', 'work'].includes(t);
 const scenarioApi = { movement: movementScenarios, geometry: geometryScenarios, shopping: shoppingScenarios, work: workScenarios };
 const cap = { arithmetic: p => arithmeticCapacity(p.operation, p.difficulty), comparison: p => Math.min(comparisonCapacity(p.difficulty), MAX_COMPARISON_BLOCK_SIZE), fractions: p => fractionCapacity(p.difficulty, p.type), equations: p => equationCapacity(p.difficulty, p.template) ?? MAX_ADVANCED_EQUATION_BLOCK_SIZE, movement: p => movementCapacity(p.difficulty, p.scenario), geometry: p => geometryCapacity(p.difficulty, p.scenario), shopping: p => shoppingCapacity(p.difficulty, p.scenario), work: p => workCapacity(p.difficulty, p.scenario) };
 const titleFor = b => b.type === 'arithmetic' ? ops[b.params.operation] : families[b.type];
 const plural = (n, a, b, c) => `${n} ${n % 100 >= 11 && n % 100 <= 14 ? c : n % 10 === 1 ? a : n % 10 >= 2 && n % 10 <= 4 ? b : c}`;
-const countLabel = n => plural(n, 'задание', 'задания', 'заданий');
-const pageLabel = n => plural(n, 'страница', 'страницы', 'страниц');
+const countLabel = n => lang === 'en' ? n + (n === 1 ? ' exercise' : ' exercises') : plural(n, 'задание', 'задания', 'заданий');
+const pageLabel = n => lang === 'en' ? n + (n === 1 ? ' page' : ' pages') : plural(n, 'страница', 'страницы', 'страниц');
 const defaults = t => ({ difficulty: 'EASY', count: isWord(t) ? 2 : 6, ...(t === 'arithmetic' ? { operation: 'addition', format: 'result' } : t === 'fractions' ? { type: 'mixed' } : t === 'equations' ? { template: 'mixed' } : isWord(t) ? { scenario: 'mixed' } : {}) });
 const UI_MAX_BLOCK_TASKS = 100, UI_MAX_DOCUMENT_TASKS = 500;
-const store = createDraftStore(), key = 'enot.generator.active.v1', dlg = $('gen-dialog');
+const store = createDraftStore(), key = lang === 'en' ? 'enot.generator.active.en.v1' : 'enot.generator.active.v1', dlg = $('gen-dialog');
 const initialOptions = () => ({ name: true, class: true, date: true, example: false, layout: 'auto' });
 let doc, expanded, page = 0, zoom = 75, mobileView = 'constructor', failed = false, errorText = '', storageError = '', layoutError = '', pages = [], pageSets = {}, options = initialOptions(), dialogState;
 let exporting = false;
@@ -56,7 +58,7 @@ const identity = () => ({ documentId: doc.id, expectedRevision: doc.revision });
 function persist() {
     const r = store.save(doc);
     if (!r.ok) {
-        storageError = 'Черновик не сохранён. ' + (r.error.code === 'STORAGE_QUOTA' ? 'Хранилище заполнено.' : 'Хранилище недоступно или черновик изменён в другой вкладке.');
+        storageError = tr("Черновик не сохранён. ", "Draft not saved. ") + (r.error.code === 'STORAGE_QUOTA' ? tr("Хранилище заполнено.", "Storage is full.") : tr("Хранилище недоступно или черновик изменён в другой вкладке.", "Storage is unavailable or the draft was edited in another tab."));
         return;
     }
     try {
@@ -64,7 +66,7 @@ function persist() {
         storageError = '';
     }
     catch {
-        storageError = 'Не удалось сохранить настройки черновика.';
+        storageError = tr("Не удалось сохранить настройки черновика.", "Could not save draft settings.");
     }
 }
 function start() {
@@ -72,19 +74,19 @@ function start() {
         const a = JSON.parse(localStorage.getItem(key) || 'null');
         if (a) {
             const r = store.load(a.id);
-            if (r.ok && r.document) {
+            if (r.ok && r.document && r.document.settings.locale === lang) {
                 doc = r.document;
                 options = { ...options, ...a.options };
             }
             else
-                storageError = 'Не удалось восстановить черновик. Сохранённые данные не удалены.';
+                storageError = tr("Не удалось восстановить черновик. Сохранённые данные не удалены.", "Could not restore the draft. Saved data has not been deleted.");
         }
     }
     catch {
-        storageError = 'Хранилище черновиков недоступно.';
+        storageError = tr("Хранилище черновиков недоступно.", "Draft storage is unavailable.");
     }
     if (!doc) {
-        doc = createDocument({ title: 'Математические задания' });
+        doc = createDocument({ title: tr("Математические задания", "Math exercises"), settings: {locale:lang} });
         doc = applyCommand(doc, { type: 'addBlock', ...identity(), blockType: 'arithmetic', params: defaults('arithmetic') });
         if (!storageError)
             persist();
@@ -93,7 +95,7 @@ function start() {
     refresh();
 }
 function errorMessage(e) {
-    return e?.code === 'INVALID_PARAMS' ? 'Выбранный тип или количество заданий недоступны для этого уровня.' : e?.code === 'LIMIT_EXCEEDED' ? 'Достигнут предел объёма документа.' : 'Не удалось обновить задания. Предыдущая корректная версия сохранена.';
+    return e?.code === 'INVALID_PARAMS' ? tr("Выбранный тип или количество заданий недоступны для этого уровня.", "The selected exercise type or quantity is unavailable at this level.") : e?.code === 'LIMIT_EXCEEDED' ? tr("Достигнут предел объёма документа.", "The worksheet has reached its size limit.") : tr("Не удалось обновить задания. Предыдущая корректная версия сохранена.", "Could not update the exercises. The previous valid version has been kept.");
 }
 function status() {
     const e = $('gen-status');
@@ -112,7 +114,7 @@ function command(type, args = {}, after) {
         const source = doc.blocks.find(b => b.id === args.blockId);
         const additional = type === 'addBlock' ? args.params.count : type === 'duplicateBlock' ? source.tasks.length : type === 'regenerateBlock' && args.params ? args.params.count - source.tasks.length : 0;
         if (additional > 0 && sum + additional > UI_MAX_DOCUMENT_TASKS) {
-            fail(`Рабочий лист может содержать не более ${UI_MAX_DOCUMENT_TASKS} заданий. Уменьшите количество.`);
+            fail(tr(`Рабочий лист может содержать не более ${UI_MAX_DOCUMENT_TASKS} заданий. Уменьшите количество.`, `A worksheet can contain at most ${UI_MAX_DOCUMENT_TASKS} exercises. Reduce the quantity.`));
             return false;
         }
         doc = applyCommand(doc, { type, ...identity(), ...args });
@@ -144,7 +146,7 @@ function syncSettings() {
     $('show-class').checked = options.class;
     $('show-date').checked = options.date;
     $('show-example').checked = options.example;
-    $('settings-summary').replaceChildren(make('span', '', 'Название листа'), make('strong', '', doc.metadata.title || 'Без названия'), make('span', '', `Язык: Русский · Компоновка: ${options.layout === 'single' ? 'Одна страница А4' : 'Автоматически'}`), btn('Настроить документ', 'settings', 'gen-button gen-full'));
+    $('settings-summary').replaceChildren(make('span', '', tr("Название листа", "Worksheet title")), make('strong', '', doc.metadata.title || tr("Без названия", "Untitled")), make('span', '', `${tr("Язык: Русский · Компоновка:", "Language: English · Layout:")} ${options.layout === 'single' ? tr("Одна страница А4", "Single A4 page") : tr("Автоматически", "Automatic")}`), btn(tr("Настроить документ", "Worksheet settings"), 'settings', 'gen-button gen-full'));
 }
 function field(label, control) {
     return append(make('label', 'gen-field', label), control);
@@ -167,13 +169,13 @@ function countField(p) {
     n.min = 1;
     n.max = UI_MAX_BLOCK_TASKS;
     n.value = p.count;
-    n.setAttribute('aria-label', 'Количество заданий');
+    n.setAttribute('aria-label', tr("Количество заданий", "Number of exercises"));
     const minus = btn('−', 'step', ''), plus = btn('+', 'step', '');
     minus.dataset.delta = -1;
     plus.dataset.delta = 1;
-    minus.setAttribute('aria-label', 'Уменьшить количество');
-    plus.setAttribute('aria-label', 'Увеличить количество');
-    return field('Количество', append(make('div', 'gen-stepper'), minus, n, plus));
+    minus.setAttribute('aria-label', tr("Уменьшить количество", "Decrease quantity"));
+    plus.setAttribute('aria-label', tr("Увеличить количество", "Increase quantity"));
+    return field(tr("Количество", "Quantity"), append(make('div', 'gen-stepper'), minus, n, plus));
 }
 function allowed(type, p, key, labels) {
     return Object.keys(labels).filter(k => {
@@ -189,16 +191,16 @@ function fields(type, p, inline = false) {
     const wrap = make('div', 'gen-block-fields');
     let top = make('div', 'gen-grid');
     if (inline) {
-        const direction = select('family', { arithmetic: 'Арифметика', comparison: 'Сравнение', fractions: 'Дроби', equations: 'Уравнения', word: 'Текстовые задачи' }, isWord(type) ? 'word' : type);
+        const direction = select('family', { arithmetic: tr("Арифметика", "Arithmetic"), comparison: tr("Сравнение", "Comparison"), fractions: tr("Дроби", "Fractions"), equations: tr("Уравнения", "Equations"), word: tr("Текстовые задачи", "Word problems") }, isWord(type) ? 'word' : type);
         direction.disabled = true;
-        top.append(field('Направление', direction));
+        top.append(field(tr("Направление", "Topic"), direction));
     }
     if (type === 'arithmetic')
-        top.append(field('Тип задания', select('operation', ops, p.operation)));
+        top.append(field(tr("Тип задания", "Exercise type"), select('operation', ops, p.operation)));
     if (isWord(type)) {
         const t = select('wordType', Object.fromEntries(Object.entries(families).filter(([k]) => isWord(k))), type);
         t.disabled = inline;
-        top.append(field('Тема', t));
+        top.append(field(tr("Тема", "Topic"), t));
     }
     if (top.children.length)
         wrap.append(top);
@@ -206,19 +208,19 @@ function fields(type, p, inline = false) {
         const k = type === 'fractions' ? 'type' : type === 'equations' ? 'template' : 'scenario';
         const labels = type === 'fractions' ? fractionNames : type === 'equations' ? eqNames : scenarios;
         const choices = isWord(type) ? ['mixed', ...scenarioApi[type](p.difficulty)] : allowed(type, p, k, labels);
-        wrap.append(field(isWord(type) ? 'Тип задачи' : 'Тип задания', select(k, Object.fromEntries(choices.map(v => [v, labels[v] || v])), p[k])));
+        wrap.append(field(isWord(type) ? tr("Тип задачи", "Problem type") : tr("Тип задания", "Exercise type"), select(k, Object.fromEntries(choices.map(v => [v, labels[v] || v])), p[k])));
     }
     if (type === 'arithmetic' && !inline)
-        wrap.append(field('Формат', select('format', formats, p.format)));
-    wrap.append(append(make('div', 'gen-grid gen-count-row'), field('Сложность', select('difficulty', levels, p.difficulty)), countField(p)));
+        wrap.append(field(tr("Формат", "Format"), select('format', formats, p.format)));
+    wrap.append(append(make('div', 'gen-grid gen-count-row'), field(tr("Сложность", "Difficulty"), select('difficulty', levels, p.difficulty)), countField(p)));
     if (type === 'arithmetic') {
         if (inline)
-            wrap.append(field('Формат', select('format', formats, p.format)));
+            wrap.append(field(tr("Формат", "Format"), select('format', formats, p.format)));
         const factor = ['multiplication', 'division'].includes(p.operation), range = factor ? { TEST: 3, EASY: 5, NORMAL: 10, HARD: 12 }[p.difficulty] : { TEST: 10, EASY: 10, NORMAL: 20, HARD: 30 }[p.difficulty];
         const r = make('input');
         r.readOnly = true;
-        r.value = factor ? `Таблица до ${range}` : `В пределах ${range}`;
-        wrap.append(field('Диапазон', r));
+        r.value = factor ? tr(`Таблица до ${range}`, `Times tables up to ${range}`) : tr(`В пределах ${range}`, `Within ${range}`);
+        wrap.append(field(tr("Диапазон", "Range"), r));
     }
     return wrap;
 }
@@ -245,10 +247,10 @@ function normalizeSubtype(type, p) {
 function issue(type, p) {
     try {
         const max = Math.min(cap[type](p), UI_MAX_BLOCK_TASKS);
-        return Number.isInteger(p.count) && p.count > 0 && p.count <= max ? '' : `Доступно не более ${max} уникальных заданий для выбранных настроек.`;
+        return Number.isInteger(p.count) && p.count > 0 && p.count <= max ? '' : tr(`Доступно не более ${max} уникальных заданий для выбранных настроек.`, `Up to ${max} unique exercises are available for these settings.`);
     }
     catch {
-        return 'Проверьте тип задания и уровень сложности.';
+        return tr("Проверьте тип задания и уровень сложности.", "Check the exercise type and difficulty.");
     }
 }
 function renderBlocks() {
@@ -262,25 +264,25 @@ function renderBlocks() {
             ? [active.selectionStart, active.selectionEnd, active.selectionDirection] : null,
     } : null;
     list.replaceChildren();
-    $('block-count').textContent = plural(doc.blocks.length, 'блок', 'блока', 'блоков');
+    $('block-count').textContent = lang === 'en' ? doc.blocks.length + (doc.blocks.length === 1 ? ' block' : ' blocks') : plural(doc.blocks.length, 'блок', 'блока', 'блоков');
     doc.blocks.forEach((b, i) => {
         const card = make('article', 'gen-block');
         card.dataset.block = b.id;
         const label = append(make('div', 'gen-block-name'), make('span', 'gen-block-index', String(i + 1).padStart(2, '0')), make('span', '', titleFor(b)));
         const more = btn('···', 'menu', 'gen-icon');
-        more.setAttribute('aria-label', `Действия блока ${i + 1}`);
+        more.setAttribute('aria-label', tr(`Действия блока ${i + 1}`, `Actions for block ${i + 1}`));
         more.setAttribute('aria-expanded', 'false');
-        card.append(append(make('div', 'gen-block-header'), label, btn(expanded === b.id && !matchMedia('(max-width:850px)').matches ? 'Свернуть ⌃' : 'Изменить', 'edit', 'gen-text gen-edit'), more), make('div', 'gen-block-meta', `${levels[b.params.difficulty]} · ${countLabel(b.tasks.length)}`));
+        card.append(append(make('div', 'gen-block-header'), label, btn(expanded === b.id && !matchMedia('(max-width:850px)').matches ? tr("Свернуть ⌃", "Collapse ⌃") : tr("Изменить", "Edit"), 'edit', 'gen-text gen-edit'), more), make('div', 'gen-block-meta', `${levels[b.params.difficulty]} · ${countLabel(b.tasks.length)}`));
         if (expanded === b.id) {
             card.classList.add('gen-expanded');
             const f = fields(b.type, b.params, true);
-            f.append(btn('Обновить задания', 'regenerate', 'gen-text'));
+            f.append(btn(tr("Обновить задания", "Regenerate exercises"), 'regenerate', 'gen-text'));
             card.append(f);
         }
         list.append(card);
     });
     if (!doc.blocks.length)
-        list.append(make('p', 'gen-empty', 'Добавьте первый блок заданий, чтобы создать рабочий лист.'));
+        list.append(make('p', 'gen-empty', tr("Добавьте первый блок заданий, чтобы создать рабочий лист.", "Add your first exercise block to create a worksheet.")));
     document.querySelectorAll('[data-action="variant"]').forEach(b => b.disabled = !doc.blocks.length);
     if (focus) {
         const cards = [...list.querySelectorAll('[data-block]')];
@@ -305,7 +307,7 @@ function openMenu(card, b) {
     if (was)
         return;
     const m = make('div', 'gen-menu'), i = doc.blocks.indexOf(b);
-    for (const [label, act, disabled] of [['Обновить задания', 'regenerate', false], ['Дублировать', 'duplicate', false], ['Переместить выше', 'up', i === 0], ['Переместить ниже', 'down', i === doc.blocks.length - 1], ['Удалить блок', 'remove', false]]) {
+    for (const [label, act, disabled] of [[tr("Обновить задания", "Regenerate exercises"), 'regenerate', false], [tr("Дублировать", "Duplicate"), 'duplicate', false], [tr("Переместить выше", "Move up"), 'up', i === 0], [tr("Переместить ниже", "Move down"), 'down', i === doc.blocks.length - 1], [tr("Удалить блок", "Delete block"), 'remove', false]]) {
         const el = btn(label, act, act === 'remove' ? 'gen-danger' : '');
         el.disabled = disabled;
         m.append(el);
@@ -316,7 +318,7 @@ function openMenu(card, b) {
 function dialog(title, desc, body, actions, summary = '') {
     const h = append(make('header', 'gen-dialog-header'), append(make('div'), make('h2', '', title), make('p', '', desc)), btn('×', 'close', 'gen-icon'));
     h.querySelector('h2').id = 'dialog-title';
-    h.querySelector('button').setAttribute('aria-label', 'Закрыть');
+    h.querySelector('button').setAttribute('aria-label', tr("Закрыть", "Close"));
     const f = append(make('footer', 'gen-dialog-footer'), make('span', '', summary), ...actions);
     $('dialog-content').replaceChildren(h, body, make('p', 'gen-dialog-error'), f);
     if (!dlg.open)
@@ -331,7 +333,7 @@ function openBlock(type = 'arithmetic', block = null) {
 }
 function renderBlockDialog() {
     const s = dialogState, body = make('div', 'gen-dialog-body gen-dialog-grid'), fam = make('div', 'gen-family-list');
-    for (const [k, name, desc] of [['arithmetic', 'Арифметика', 'Четыре действия'], ['comparison', 'Сравнение', 'Числа и выражения'], ['fractions', 'Дроби', 'Восемь типов заданий'], ['equations', 'Уравнения', 'От простых до составных'], ['movement', 'Текстовые задачи', 'Движение, геометрия и другие']]) {
+    for (const [k, name, desc] of [['arithmetic', tr("Арифметика", "Arithmetic"), tr("Четыре действия", "Four operations")], ['comparison', tr("Сравнение", "Comparison"), tr("Числа и выражения", "Numbers and expressions")], ['fractions', tr("Дроби", "Fractions"), tr("Восемь типов заданий", "Eight exercise types")], ['equations', tr("Уравнения", "Equations"), tr("От простых до составных", "From simple to multi-step")], ['movement', tr("Текстовые задачи", "Word problems"), tr("Движение, геометрия и другие", "Motion, geometry and more")]]) {
         const b = btn(name, 'family', 'gen-family');
         b.dataset.family = k;
         b.append(make('small', '', desc));
@@ -344,7 +346,7 @@ function renderBlockDialog() {
     if (s.blockId && isWord(s.type))
         f.querySelector('[name=wordType]').disabled = true;
     body.append(fam, append(make('div'), make('h2', '', families[s.type]), f));
-    dialog(s.blockId ? 'Редактировать блок' : 'Добавить блок', 'Выберите направление и настройте задания.', body, [btn('Отмена', 'close'), btn(s.blockId ? 'Сохранить' : 'Добавить блок', 'confirm-block', 'gen-button gen-primary')], `Новый блок · ${countLabel(s.params.count)}`);
+    dialog(s.blockId ? tr("Редактировать блок", "Edit block") : tr("Добавить блок", "Add block"), tr("Выберите направление и настройте задания.", "Choose a topic and configure the exercises."), body, [btn(tr("Отмена", "Cancel"), 'close'), btn(s.blockId ? tr("Сохранить", "Save") : tr("Добавить блок", "Add block"), 'confirm-block', 'gen-button gen-primary')], tr(`Новый блок · ${countLabel(s.params.count)}`, `New block · ${countLabel(s.params.count)}`));
 }
 function profile(v) {
     return v === 'solutions' ? { mode: 'solutions', colorMode: 'color' } : { mode: 'worksheet', colorMode: v === 'monochrome' ? 'monochrome' : 'color' };
@@ -353,7 +355,7 @@ function view() {
     return doc.settings.mode !== 'worksheet' ? 'solutions' : doc.settings.colorMode;
 }
 function heading(b) {
-    return b.type === 'arithmetic' ? `Выполни ${ops[b.params.operation].toLowerCase()}` : b.type === 'comparison' ? 'Сравни числа и выражения' : b.type === 'fractions' ? fractionHeadings[b.params.type] : b.type === 'equations' ? 'Реши уравнения' : 'Реши задачи: ' + families[b.type].toLowerCase();
+    return b.type === 'arithmetic' ? tr(`Выполни ${ops[b.params.operation].toLowerCase()}`, `Practice ${ops[b.params.operation].toLowerCase()}`) : b.type === 'comparison' ? tr("Сравни числа и выражения", "Compare numbers and expressions") : b.type === 'fractions' ? fractionHeadings[b.params.type] : b.type === 'equations' ? tr("Реши уравнения", "Solve the equations") : tr("Реши задачи: ", "Solve problems: ") + families[b.type].toLowerCase();
 }
 function exampleFor(b) {
     const candidates = { addition: [[2, 3, 5], [1, 6, 7]], subtraction: [[7, 2, 5], [9, 3, 6]], multiplication: [[2, 3, 6], [3, 4, 12]], division: [[6, 2, 3], [12, 3, 4]] };
@@ -364,7 +366,7 @@ function exampleFor(b) {
         if (safe)
             return `${safe[0]} ${symbol} ${safe[1]} = ${safe[2]}`;
     }
-    return b.type === 'comparison' ? 'Сначала вычисли значения обеих сторон, затем сравни их.' : b.type === 'fractions' ? 'Определи, что требуется найти, и используй правило для данного вида дробей.' : b.type === 'equations' ? 'Найди неизвестное обратным действием, затем выполни проверку.' : isWord(b.type) ? 'Запиши известные величины, выбери действие и укажи единицу измерения.' : 'Определи неизвестное и выполни соответствующее действие.';
+    return b.type === 'comparison' ? tr("Сначала вычисли значения обеих сторон, затем сравни их.", "Calculate both sides, then compare their values.") : b.type === 'fractions' ? tr("Определи, что требуется найти, и используй правило для данного вида дробей.", "Identify what you need to find and apply the appropriate fraction rule.") : b.type === 'equations' ? tr("Найди неизвестное обратным действием, затем выполни проверку.", "Use inverse operations to find the unknown, then check your answer.") : isWord(b.type) ? tr("Запиши известные величины, выбери действие и укажи единицу измерения.", "Write the known quantities, choose an operation and include the unit.") : tr("Определи неизвестное и выполни соответствующее действие.", "Identify the unknown and use the appropriate operation.");
 }
 function measurePages(v) {
     if (doc.blocks.reduce((n, b) => n + b.tasks.length, 0) > UI_MAX_DOCUMENT_TASKS)
@@ -382,10 +384,10 @@ function renderPreview() {
         pages = pageSets[view()];
         page = Math.min(page, Math.max(0, pages.length - 1));
         if (options.layout === 'single' && pageSets.color.length > 1)
-            layoutError = 'Задания не помещаются на одну страницу А4. Выберите автоматическую компоновку или уменьшите количество заданий.';
+            layoutError = tr("Задания не помещаются на одну страницу А4. Выберите автоматическую компоновку или уменьшите количество заданий.", "The exercises do not fit on one A4 page. Choose automatic layout or reduce the number of exercises.");
     }
     catch {
-        layoutError = 'Не удалось разместить задания на листе. Уменьшите объём документа.';
+        layoutError = tr("Не удалось разместить задания на листе. Уменьшите объём документа.", "Could not fit the exercises on the worksheet. Reduce the number of exercises.");
 
     }
     showPage();
@@ -395,11 +397,11 @@ function showPage() {
     const slot = $('paper-slot');
     $('word-app-link').hidden = !pages.length || !!layoutError ||
         !doc.blocks.some(block => isWord(block.type) && block.tasks.length > 0);
-    slot.replaceChildren(pages.length ? paper(pages[page]) : make('p', 'gen-empty', 'Предпросмотр появится после добавления заданий.'));
+    slot.replaceChildren(pages.length ? paper(pages[page]) : make('p', 'gen-empty', tr("Предпросмотр появится после добавления заданий.", "The preview will appear after you add exercises.")));
     slot.dataset.zoom = String(zoom);
-    $('zoom-label').textContent = mobileView === 'preview' && zoom === 75 ? 'По ширине' : `${zoom}%`;
-    $('page-number').textContent = pages.length ? `${page + 1} из ${pages.length}` : '0 из 0';
-    $('preview-count').textContent = `${countLabel(doc.blocks.reduce((a, b) => a + b.tasks.length, 0))} · ${pageLabel(pages.length)} А4`;
+    $('zoom-label').textContent = mobileView === 'preview' && zoom === 75 ? tr("По ширине", "Fit width") : `${zoom}%`;
+    $('page-number').textContent = pages.length ? tr(`${page + 1} из ${pages.length}`, `${page + 1} of ${pages.length}`) : tr("0 из 0", "0 of 0");
+    $('preview-count').textContent = `${countLabel(doc.blocks.reduce((a, b) => a + b.tasks.length, 0))} · ${pageLabel(pages.length)} A4`;
     document.querySelector('[data-action="prev"]').disabled = page === 0;
     document.querySelector('[data-action="next"]').disabled = page >= pages.length - 1;
     document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view())));
@@ -416,29 +418,29 @@ function openPrint(pdf) {
     dialogState = { kind: 'print', pdf, sets: {} };
     const body = make('div', 'gen-dialog-body');
     try {
-        for (const [v, title, desc] of [['color', 'Цветной рабочий лист', 'Фирменное оформление'], ['monochrome', 'Чёрно-белый рабочий лист', 'Экономичная печать'], ['solutions', 'Ответы и решения', 'Для проверки заданий']]) {
+        for (const [v, title, desc] of [['color', tr("Цветной рабочий лист", "Color worksheet"), tr("Фирменное оформление", "Full-color design")], ['monochrome', tr("Чёрно-белый рабочий лист", "Black-and-white worksheet"), tr("Экономичная печать", "Ink-saving print")], ['solutions', tr("Ответы и решения", "Answers and worked solutions"), tr("Для проверки заданий", "For checking answers")]]) {
             const set = pageSets[v];
             dialogState.sets[v] = set;
             const input = make('input');
             input.type = 'checkbox';
             input.value = v;
             input.checked = v === view();
-            body.append(append(make('label', 'gen-choice'), input, append(make('span'), make('strong', '', title), make('small', '', desc)), make('small', '', `${set.length} стр.`)));
+            body.append(append(make('label', 'gen-choice'), input, append(make('span'), make('strong', '', title), make('small', '', desc)), make('small', '', tr(`${set.length} стр.`, `${pageLabel(set.length)}`))));
         }
     }
     catch {
-        layoutError = 'Одна из версий не помещается на листе.';
+        layoutError = tr("Одна из версий не помещается на листе.", "One version does not fit on the worksheet.");
         status();
         return;
     }
     if (pdf)
-        body.append(make('p', 'gen-print-note', 'PDF будет скачан на устройство. Формат А4, 300 dpi.'));
-    dialog(pdf ? 'Скачать PDF' : 'Печать документа', 'Выберите нужные версии рабочего листа.', body, [btn('Отмена', 'close'), btn(pdf ? 'Скачать PDF' : 'Печать', 'confirm-print', 'gen-button gen-primary')]);
+        body.append(make('p', 'gen-print-note', tr("PDF будет скачан на устройство. Формат А4, 300 dpi.", "The PDF will download to your device. A4, 300 dpi.")));
+    dialog(pdf ? tr("Скачать PDF", "Download PDF") : tr("Печать документа", "Print worksheet"), tr("Выберите нужные версии рабочего листа.", "Choose the worksheet versions you need."), body, [btn(tr("Отмена", "Cancel"), 'close'), btn(pdf ? tr("Скачать PDF", "Download PDF") : tr("Печать", "Print"), 'confirm-print', 'gen-button gen-primary')]);
     printSelection();
 }
 function printSelection() {
     const selected = [...dlg.querySelectorAll('input:checked')], n = selected.reduce((sum, e) => sum + dialogState.sets[e.value].length, 0);
-    dlg.querySelector('.gen-dialog-footer span').textContent = `Выбрано: ${pageLabel(n)}` + (dialogState.pdf && n >= 40 ? ' · Большой PDF может формироваться несколько минут.' : '');
+    dlg.querySelector('.gen-dialog-footer span').textContent = tr(`Выбрано: ${pageLabel(n)}`, `Selected: ${pageLabel(n)}`) + (dialogState.pdf && n >= 40 ? tr(" · Большой PDF может формироваться несколько минут.", " · A large PDF may take a few minutes to prepare.") : '');
     dlg.querySelector('[data-action="confirm-print"]').disabled = n === 0;
 }
 async function printSelected() {
@@ -457,17 +459,17 @@ async function printSelected() {
     controls.forEach(c=>c.disabled=true);
     const statusLine = dlg.querySelector('.gen-dialog-footer span');
     try {
-        const blob = await createPrintPdf(chosen, (i,n)=> { statusLine.textContent=`Формируем PDF: ${i} из ${n}`; });
+        const blob = await createPrintPdf(chosen, (i,n)=> { statusLine.textContent=tr(`Формируем PDF: ${i} из ${n}`, `Preparing PDF: ${i} of ${n}`); });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href=url; a.download=(doc.metadata.title.trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,100)||'Рабочий лист')+'.pdf';
+        a.href=url; a.download=(doc.metadata.title.trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,100)||tr("Рабочий лист", "Worksheet"))+'.pdf';
         document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
         // Only a generic export event; no worksheet title, content or document ID.
         try { window.goatcounter?.count?.({path:'generator-pdf-export',title:'Generator PDF export',event:true}); } catch { /* Analytics must not affect export. */ }
         dlg.close();
     } catch(e) {
         console.error('PDF export failed',e);
-        dialogError('Не удалось скачать PDF. Повторите попытку или используйте печать.');
+        dialogError(tr("Не удалось скачать PDF. Повторите попытку или используйте печать.", "Could not download the PDF. Try again or use Print."));
     } finally {
         exporting=false;controls.forEach(c=>c.disabled=false);if(dlg.open)printSelection();
     }
@@ -500,7 +502,7 @@ function change(e) {
             else
                 normalizeSubtype(s.type, s.params);
             if (el.name === 'count') {
-                dlg.querySelector('.gen-dialog-footer span').textContent = `Новый блок · ${countLabel(s.params.count)}`;
+                dlg.querySelector('.gen-dialog-footer span').textContent = tr(`Новый блок · ${countLabel(s.params.count)}`, `New block · ${countLabel(s.params.count)}`);
             }
             else
                 renderBlockDialog();
@@ -595,10 +597,10 @@ function click(e) {
             break;
         case 'new':
             dialogState = { kind: 'new' };
-            dialog('Создать новый лист', 'Текущий рабочий лист будет заменён. Создать пустой документ?', make('div', 'gen-dialog-body'), [btn('Отмена', 'close'), btn('Создать новый лист', 'confirm-new', 'gen-button gen-primary')]);
+            dialog(tr("Создать новый лист", "Create new worksheet"), tr("Текущий рабочий лист будет заменён. Создать пустой документ?", "The current worksheet will be replaced. Create a blank worksheet?"), make('div', 'gen-dialog-body'), [btn(tr("Отмена", "Cancel"), 'close'), btn(tr("Создать новый лист", "Create new worksheet"), 'confirm-new', 'gen-button gen-primary')]);
             break;
         case 'confirm-new':
-            doc = createDocument({ title: 'Математические задания' });
+            doc = createDocument({ title: tr("Математические задания", "Math exercises"), settings: {locale:lang} });
             options = initialOptions();
             expanded = null;
             failed = false;

@@ -20,8 +20,8 @@ def public_files(source):
     """Explicit routes and runtime asset types, never arbitrary repository files."""
     source = source.resolve()
     paths = {Path(name) for name in PUBLIC_FILES}
-    paths.add(Path("generator/index.html"))
-    for language in ("", "kk"):
+    paths.update([Path("generator/index.html"), Path("en/generator/index.html")])
+    for language in ("", "kk", "en"):
         paths.update(Path(language) / page / "index.html" for page in MARKETING)
     for language in ("", "kk", "en"):
         for product in PRODUCTS:

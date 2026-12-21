@@ -43,7 +43,7 @@ test('solution projections explain unknown operands, signs, fractions and invers
 
 test('unsupported locale/settings and invalid mode fail without mutating a document', () => {
   const { doc, env } = fixture(), snapshot = serializeDocument(doc);
-  assert.throws(() => createProjection(doc, { locale: 'en' }), { code: 'UNSUPPORTED_LOCALE' });
+  assert.throws(() => createProjection(doc, { locale: 'kk' }), { code: 'UNSUPPORTED_LOCALE' });
   assert.throws(() => command(doc, 'updateSettings', { settings: { mode: 'bad' } }, env), { code: 'INVALID_SETTINGS' });
   assert.throws(() => createProjection(doc, { colorMode: 'bad' }), { code: 'INVALID_SETTINGS' });
   assert.equal(serializeDocument(doc), snapshot);

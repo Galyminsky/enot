@@ -1,3 +1,4 @@
+import { renderWordProblemEn } from '../i18n/en/index.js';
 import { renderWordProblem } from '../i18n/ru/index.js';
 import { freeze, normalizeSettings, fields } from './contracts.js';
 import { requireDocument } from './validation.js';
@@ -44,15 +45,16 @@ function numeric(m) {
   const [a, op, b] = missing ? inverse[m.operation] : [m.firstOperand, symbol, m.secondOperand];
   return { statement, answer: String(m.answer), steps: [{ expression: `${a} ${op} ${b} = ${m.answer}` }] };
 }
-function fractions(m) {
+function fractions(m, locale) {
+  const en = locale === "en";
   const answer = fractionAnswer(m.answer);
   switch (m.type) {
-    case 'identify-fraction': return { statement: `Запиши дробь: закрашено ${m.shadedParts} из ${m.totalParts} равных частей.`, diagram: { totalParts: m.totalParts, shadedParts: m.shadedParts }, answer, steps: [{ expression: `${m.shadedParts}/${m.totalParts}`, explanation: 'В числителе — закрашенные части, в знаменателе — все равные части.' }] };
-    case 'numerator': case 'denominator': return { statement: `Назови ${m.type === 'numerator' ? 'числитель' : 'знаменатель'} дроби ${fraction(m.source)}.`, answer, steps: [{ expression: answer, explanation: m.type === 'numerator' ? 'Числитель записан над чертой дроби.' : 'Знаменатель записан под чертой дроби.' }] };
-    case 'reduce': return { statement: `Сократи дробь ${fraction(m.source)}.`, answer, steps: [{ expression: `${fraction(m.source)} = ${answer}`, explanation: `Раздели числитель и знаменатель на ${m.source.numerator / m.answer.numerator}.` }] };
+    case 'identify-fraction': return { statement: (en ? `Write the fraction: ${m.shadedParts} of ${m.totalParts} equal parts are shaded.` : `Запиши дробь: закрашено ${m.shadedParts} из ${m.totalParts} равных частей.`), diagram: { totalParts: m.totalParts, shadedParts: m.shadedParts }, answer, steps: [{ expression: `${m.shadedParts}/${m.totalParts}`, explanation: (en ? 'The numerator counts shaded parts; the denominator counts all equal parts.' : 'В числителе — закрашенные части, в знаменателе — все равные части.') }] };
+    case 'numerator': case 'denominator': return { statement: (en ? `Write the ${m.type} of the fraction ${fraction(m.source)}.` : `Назови ${m.type === 'numerator' ? 'числитель' : 'знаменатель'} дроби ${fraction(m.source)}.`), answer, steps: [{ expression: answer, explanation: m.type === 'numerator' ? (en ? 'The numerator is above the fraction bar.' : 'Числитель записан над чертой дроби.') : (en ? 'The denominator is below the fraction bar.' : 'Знаменатель записан под чертой дроби.') }] };
+    case 'reduce': return { statement: (en ? `Simplify the fraction ${fraction(m.source)}.` : `Сократи дробь ${fraction(m.source)}.`), answer, steps: [{ expression: `${fraction(m.source)} = ${answer}`, explanation: (en ? `Divide the numerator and denominator by ${m.source.numerator / m.answer.numerator}.` : `Раздели числитель и знаменатель на ${m.source.numerator / m.answer.numerator}.`) }] };
     case 'to-mixed-number': {
       const remainder = m.source.numerator % m.source.denominator;
-      return { statement: `Выдели целую часть из ${fraction(m.source)}.`, answer, steps: [{ expression: `${m.source.numerator} = ${m.source.denominator} × ${m.answer.wholePart} + ${remainder}` }, { expression: `${m.answer.wholePart} ${remainder}/${m.source.denominator} = ${answer}` }] };
+      return { statement: (en ? `Convert ${fraction(m.source)} to a mixed number.` : `Выдели целую часть из ${fraction(m.source)}.`), answer, steps: [{ expression: `${m.source.numerator} = ${m.source.denominator} × ${m.answer.wholePart} + ${remainder}` }, { expression: `${m.answer.wholePart} ${remainder}/${m.source.denominator} = ${answer}` }] };
     }
     case 'compare': {
       const a = BigInt(m.left.numerator) * BigInt(m.right.denominator), b = BigInt(m.right.numerator) * BigInt(m.left.denominator);
@@ -66,15 +68,15 @@ function fractions(m) {
     }
   }
 }
-function content(type, m) {
+function content(type, m, locale) {
   if (type === 'arithmetic') return numeric(m);
-  if (type === 'fractions') return fractions(m);
+  if (type === 'fractions') return fractions(m, locale);
   if (type === 'equations') return { statement: `${formatExpression(m.left)} = ${formatExpression(m.right)}`, answer: `x = ${m.answer}`, steps: equationSteps(m) };
   if (type === 'comparison') {
     const side = s => s.kind === 'number' ? String(s.value) : `${s.firstOperand} ${signs[s.operation]} ${s.secondOperand}`;
     return { statement: `${side(m.left)} ? ${side(m.right)}`, answer: m.answer, steps: [{ expression: `${side(m.left)} = ${m.left.value}; ${side(m.right)} = ${m.right.value}; ${m.left.value} ${m.answer} ${m.right.value}` }] };
   }
-  const word = renderWordProblem(m);
+  const word = locale === "en" ? renderWordProblemEn(m) : renderWordProblem(m);
   return { statement: word.statement, direction: word.direction, hint: word.hint, answer: word.answer, steps: word.steps };
 }
 /** Pure plain-text projection. Worksheet mode deliberately omits answers/solution hints.
@@ -82,7 +84,7 @@ function content(type, m) {
  */
 export function projectionProfile(document, overrides = {}) {
   requireDocument(document); fields(overrides, [], ['locale', 'mode', 'colorMode', 'page', 'style']);
-  return { ...normalizeSettings(overrides, document.settings), presentationVersion: PRESENTATION_VERSION };
+  return { ...normalizeSettings(overrides, document.settings), presentationVersion: (overrides.locale ?? document.settings.locale) === "en" ? "document-en-v1" : PRESENTATION_VERSION };
 }
 export function createProjection(document, overrides = {}) {
   const profile = projectionProfile(document, overrides), settings = profile;
@@ -90,7 +92,7 @@ export function createProjection(document, overrides = {}) {
   return freeze({ source: { documentId: document.id, documentRevision: document.revision },
     profile,
     blocks: document.blocks.map(b => ({ id: b.id, type: b.type, tasks: b.tasks.map(t => {
-      const view = content(b.type, t.math);
+      const view = content(b.type, t.math, settings.locale);
       const out = { id: t.id, number: ++number, statement: view.statement };
       if (view.diagram) out.diagram = view.diagram;
       if (settings.mode !== 'worksheet') out.answer = view.answer;
