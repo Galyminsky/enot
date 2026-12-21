@@ -13,7 +13,20 @@ def audit(page, key, results):
     page.evaluate(AXE.read_text(encoding="utf-8"))
     result = page.evaluate("""async () => {
         const r = await axe.run(document, {runOnly: {type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22a','wcag22aa']}});
-        return r.violations.map(v=>({id:v.id,impact:v.impact,help:v.help,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}));
+        return r.violations.map(v=>({id:v.id,impact:v.impact,help:v.help,nodes:v.nodes.map(n=>{
+            const entry = {target:n.target, summary:n.failureSummary};
+            // WCAG 1.4.3 brand-name exception: flag only exact series-name fragments for
+            // manual review. Keep the raw finding; never suppress other contrast defects.
+            if (v.id === 'color-contrast' && n.target.length === 1) {
+                const matches = document.querySelectorAll(n.target[0]);
+                const el = matches.length === 1 ? matches[0] : null;
+                if (el?.matches('span.brand-orange') && /^(Енот|Енота|Еноте)$/.test(el.textContent.trim())
+                    && el.children.length === 0 && getComputedStyle(el).color === 'rgb(255, 125, 0)') {
+                    entry.review = 'brand-name-contrast';
+                }
+            }
+            return entry;
+        })}));
     }""")
     results[key] = result
     for violation in result:
@@ -48,6 +61,11 @@ def main():
     (out / "axe.json").write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
     failed = sum(bool(v) for v in results.values())
     print(f"AXE SUMMARY: {len(results)} states, {failed} with automated violations.")
+    brand = sum(n.get("review") == "brand-name-contrast"
+                for violations in results.values() for v in violations for n in v["nodes"])
+    other = sum(n.get("review") != "brand-name-contrast"
+                for violations in results.values() for v in violations for n in v["nodes"])
+    print(f"AXE REVIEW: {brand} brand-name contrast candidates; {other} other nodes (all retained in JSON).")
     # A diagnostic report; promote to a hard gate only after reviewing the baseline.
 if __name__ == "__main__":
     main()

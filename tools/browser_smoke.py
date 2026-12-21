@@ -133,6 +133,33 @@ def main():
             expect(page.locator(".home-generator__badge")).to_have_count(2)
             expect(page.locator(".home-generator")).to_have_css("background-color", "rgb(247, 249, 252)")
 
+        # Mobile task entry: compact navigation, earlier downloads, and non-floating
+        # support on the worksheet workspace. Keep desktop support behavior intact.
+        page.set_viewport_size({"width": 390, "height": 900})
+        for prefix in ("", "kk/"):
+            page.goto(BASE + prefix + "download/", wait_until="load")
+            page.evaluate("document.fonts.ready")
+            expect(page.locator(".site-nav .nav-link")).to_have_count(7)
+            assert page.locator(".site-nav .nav-link").evaluate_all(
+                "(links) => links.every(link => link.getBoundingClientRect().height >= 44)"
+            )
+            assert page.locator(".v2-download-card").first.bounding_box()["y"] < 800
+            assert page.locator(".v2-download-mascot").bounding_box()["width"] <= 145
+            page.goto(BASE + prefix + "schetenot/", wait_until="load")
+            page.evaluate("document.fonts.ready")
+            assert page.locator(".product-hero .button-row .button").first.bounding_box()["y"] < 900
+        page.goto(BASE + "generator/", wait_until="load")
+        fab = page.locator(".enot-support-fab")
+        expect(fab).to_have_css("position", "static")
+        assert fab.evaluate("(el) => el.getBoundingClientRect().top >= document.querySelector('main').getBoundingClientRect().bottom")
+        fab.click()
+        expect(page.locator("#enot-support-dialog")).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(fab).to_be_focused()
+        page.set_viewport_size({"width": 1440, "height": 900})
+        expect(fab).to_have_css("position", "fixed")
+        print("Mobile task entry: navigation, download cards, CTA and support placement passed.")
+
         # Each product owns its footer destination; APK labels match the unchanged file.
         for prefix, lang, apk_label in (("", "ru", "Скачать APK 1.1"),
                                         ("kk/", "kk", "APK 1.1 жүктеу")):

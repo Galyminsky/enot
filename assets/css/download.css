@@ -16,3 +16,14 @@
     .download-app-grid .v2-download-card > .faq-item { align-self: start; }
   }
 }
+
+/* A compact introduction brings the actual download list into view on phones. */
+@media(max-width:47.999rem) {
+  .v2-download-hero { padding-block:24px; }
+  .v2-download-hero > .split { gap:12px; }
+  .v2-download-hero .stack { --stack-gap:8px; }
+  .v2-download-hero .v2-download-art { width:min(100%,220px); padding:4px 22px; }
+  .v2-download-hero .v2-download-mascot { width:min(100%,144px); }
+  .v2-download-hero .v2-sparkles { width:36px; }
+  .v2-download-hero .v2-download-art::after { width:32px; bottom:4px; }
+}
