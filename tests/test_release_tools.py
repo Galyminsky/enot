@@ -1,5 +1,6 @@
 """Focused release regression tests; standard library only, no network or deployment."""
 import importlib.util
+import re
 from pathlib import Path
 import sys
 import tempfile
@@ -47,6 +48,27 @@ class ReleaseToolsTest(unittest.TestCase):
     def test_all_existing_runtime_styles_have_cache_ids(self):
         self.assertEqual({p.name for p in (ROOT / "assets/css").glob("*.css")},
                          {name for name in ASSETS if name.endswith(".css")})
+
+    def test_brand_text_contrast_on_light_surfaces(self):
+        css = (ROOT / "assets/css/site.css").read_text(encoding="utf-8")
+        tokens = dict(re.findall(r"(--color-[\w-]+):\s*([^;]+);", css.split("}", 1)[0]))
+
+        def luminance(name):
+            value = tokens[name].strip()
+            while value.startswith("var("):
+                value = tokens[value[4:-1]].strip()
+            hex_rgb = value.removeprefix("#")
+            if len(hex_rgb) == 3:
+                hex_rgb = "".join(ch * 2 for ch in hex_rgb)
+            rgb = [int(hex_rgb[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+            rgb = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in rgb]
+            return sum(v * w for v, w in zip(rgb, (0.2126, 0.7152, 0.0722)))
+
+        for foreground in ("brand-text", "brand-display"):
+            for background in ("background", "surface", "surface-blue", "surface-warm"):
+                with self.subTest(foreground=foreground, background=background):
+                    a, b = sorted(luminance("--color-" + name) for name in (foreground, background))
+                    self.assertGreaterEqual((b + 0.05) / (a + 0.05), 4.5)
 
     def test_css_check_accepts_mixed_checkout_line_endings(self):
         spec = importlib.util.spec_from_file_location("build_css", ROOT / "tools/build-css.py")
