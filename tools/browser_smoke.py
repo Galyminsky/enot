@@ -3,6 +3,7 @@
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
 import mimetypes
+import re
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -317,6 +318,45 @@ def main():
         assert g.evaluate("window.__cspViolations") == [], "Print regression CSP violation"
         g.close()
         print("Generator flows: eight families, immutable preview, blocks, variants, draft restore, overflow, mobile and export selection passed.")
+
+        # English generator uses the same math engine, a separate active draft,
+        # and localized worksheet/solution drawing commands for every page.
+        g = ctx.new_page()
+        g.set_viewport_size({"width": 1440, "height": 1100})
+        g.on("pageerror", lambda e: errors.append(str(e)))
+        g.goto(BASE + "en/generator/", wait_until="load")
+        expect(g.locator("#paper-slot .gen-sheet-svg")).to_be_visible()
+        original_ru = g.evaluate("localStorage.getItem('enot.generator.active.v1')")
+        for family in ("comparison", "fractions", "equations"):
+            add_family(family)
+        for word_type in ("movement", "geometry", "shopping", "work"):
+            add_family("movement", word_type)
+        expect(g.locator("#block-count")).to_have_text("8 blocks")
+        assert g.evaluate("localStorage.getItem('enot.generator.active.v1')") == original_ru
+        for mode in ("color", "monochrome", "solutions"):
+            g.locator(f'[data-view="{mode}"]').click()
+            prev = g.locator('[data-action="prev"]')
+            nxt = g.locator('[data-action="next"]')
+            while prev.is_enabled():
+                prev.click()
+            while True:
+                sheet = g.locator("#paper-slot .gen-sheet-svg")
+                expect(sheet).to_be_visible()
+                assert not re.search(r"[\u0400-\u04ff]", sheet.text_content()), sheet.text_content()
+                if not nxt.is_enabled():
+                    break
+                nxt.click()
+        g.locator('[data-view="color"]').click()
+        g.locator('[data-action="pdf"]').click()
+        with g.expect_download(timeout=120000) as downloaded:
+            g.locator('#gen-dialog [data-action="confirm-print"]').click()
+        assert downloaded.value.path().read_bytes().startswith(b"%PDF-1.4")
+        assert downloaded.value.suggested_filename == "Math exercises.pdf"
+        g.reload(wait_until="load")
+        expect(g.locator("#block-count")).to_have_text("8 blocks")
+        assert g.evaluate("window.__cspViolations") == [], "English generator CSP violation"
+        g.close()
+        print("English generator: eight families, all page modes, separate draft, PDF and reload passed.")
 
         for width, path in ((390, ""), (1440, "kk/schetenot/"), (390, "en/privacy/")):
             page.set_viewport_size({"width": width, "height": 780})

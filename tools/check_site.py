@@ -97,8 +97,8 @@ def verify_ref(path, ref, source_url, pages):
 def verify_navigation(path, page, lang):
     """Keep the teacher destination and feedback access consistent across layouts."""
     rel = path.relative_to(ROOT)
-    target = "/kk/teachers/" if lang == "kk" else "/teachers/"
-    label = {"ru": "Педагоги", "kk": "Педагогтер", "en": "Teachers (RU)"}[lang]
+    target = {"kk":"/kk/teachers/", "en":"/en/teachers/", "ru":"/teachers/"}[lang]
+    label = {"ru": "Педагоги", "kk": "Педагогтер", "en": "Teachers"}[lang]
     source = path.read_text(encoding="utf-8")
     for region in ("header", "footer"):
         block = re.search(rf"<{region}\b[^>]*>.*?</{region}>", source, re.S)
@@ -164,7 +164,7 @@ def main():
                     attrs.get("type") != "application/ld+json" and
                     not attrs.get("src", "").startswith("/assets/js/support.js?") and
                     attrs.get("src") != ANALYTICS_SRC and
-                    not (rel.as_posix() == "generator/index.html" and attrs.get("type") == "module" and
+                    not (rel.as_posix() in {"generator/index.html", "en/generator/index.html"} and attrs.get("type") == "module" and
                          attrs.get("src", "").split("?")[0] == "/assets/js/generator/main.js")):
                 fail(rel, "unexpected executable script or inline stylesheet")
             if tag == "a" and attrs.get("target") == "_blank" and "noopener" not in attrs.get("rel", "").split():
@@ -235,7 +235,7 @@ def main():
                       for a in page.select("link", rel="alternate")}
         lang = page.select("html")[0].get("lang")
         # The generator has one real locale; do not advertise a nonexistent kk page.
-        expected_alternates = {"ru", "x-default"} if page.path.relative_to(ROOT).as_posix() == "generator/index.html" else {"ru", "kk", "x-default"}
+        expected_alternates = {"ru", "en", "x-default"} if page.path.relative_to(ROOT).as_posix() in {"generator/index.html", "en/generator/index.html"} else {"ru", "kk", "en", "x-default"}
         if url in indexable and (set(alternates) != expected_alternates or alternates.get("x-default") != alternates.get("ru")):
             fail(page.path.relative_to(ROOT), "unexpected marketing hreflang set or x-default")
         if alternates.get(lang) != url:
