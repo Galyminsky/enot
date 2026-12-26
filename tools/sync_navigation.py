@@ -246,11 +246,11 @@ def render_footer(language, slug, event_page, store):
           </a>'''
         for name, label, url in social_links
     )
-    return f'''<footer class="site-footer">
+    return f'''<footer class="site-footer on-primary">
   <div class="container footer-inner">
     <div class="footer-navigation">
       <div class="footer-series">
-        <img class="footer-logo" src="/assets/images/illustrations/enot-kids-logo.webp" width="768" height="262" alt="enot.kids" loading="lazy" decoding="async">
+        <img class="footer-logo" src="/assets/images/illustrations/enot-kids-logo-footer.webp" width="768" height="262" alt="enot.kids" loading="lazy" decoding="async">
         <p class="footer-series__description">{copy["description"]}</p>
         <div class="footer-channels">
           <div class="footer-socials">
