@@ -133,7 +133,9 @@ function command(type, args = {}, after) {
             fail(tr(`Рабочий лист может содержать не более ${UI_MAX_DOCUMENT_TASKS} заданий. Уменьшите количество.`, `A worksheet can contain at most ${UI_MAX_DOCUMENT_TASKS} exercises. Reduce the quantity.`));
             return false;
         }
+        const previousId = doc.id;
         doc = applyCommand(doc, { type, ...identity(), ...args });
+        if (doc.id !== previousId) savedRevision = null;
         if (!['updateSettings', 'updateMetadata', 'moveBlock'].includes(type)) {
             failed = false;
             errorText = '';
