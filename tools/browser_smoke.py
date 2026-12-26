@@ -167,6 +167,24 @@ def main():
             expect(page.locator(".home-generator__badge")).to_have_count(2)
             expect(page.locator(".home-generator")).to_have_css("background-color", "rgb(247, 249, 252)")
 
+        # Count actual hero tab changes, not initialization or repeat selection.
+        for prefix, lang in (("", "ru"), ("kk/", "kk"), ("en/", "en")):
+            page.goto(BASE + prefix, wait_until="load")
+            page.evaluate("window.__heroEvents = []; window.goatcounter = {count: event => window.__heroEvents.push(event.path)}")
+            apps = page.locator("#hero-tab-apps")
+            worksheets = page.locator("#hero-tab-worksheets")
+            expect(apps).to_have_attribute("aria-selected", "true")
+            assert page.evaluate("window.__heroEvents") == []
+            worksheets.click()
+            expect(worksheets).to_have_attribute("aria-selected", "true")
+            worksheets.click()
+            worksheets.press("ArrowLeft")
+            expect(apps).to_have_attribute("aria-selected", "true")
+            assert page.evaluate("window.__heroEvents") == [
+                f"hero-tab/home/{lang}/worksheets", f"hero-tab/home/{lang}/apps"]
+            expect(page.locator(f'[data-goatcounter-click="apps-open/home/{lang}/hero_cta"]')).to_have_count(1)
+            expect(page.locator(f'[data-goatcounter-click="apps-open/home/{lang}/final_cta"]')).to_have_count(1)
+
         # Mobile task entry: compact navigation, earlier downloads, and non-floating
         # support on the worksheet workspace. Keep desktop support behavior intact.
         page.set_viewport_size({"width": 390, "height": 900})
