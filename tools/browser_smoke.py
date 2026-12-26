@@ -103,6 +103,7 @@ def main():
             for url in routes:
                 page.goto(url, wait_until="load")
                 page.evaluate("document.fonts.ready")
+                page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
                 if page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"):
                     layout.append(f"{width}px {url}")
                 expect(page.locator("#enot-support-dialog")).to_have_count(1)
