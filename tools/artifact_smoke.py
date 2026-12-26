@@ -2,6 +2,7 @@
 """Exercise a Pages artifact offline; external requests and real mail are blocked."""
 import argparse
 import mimetypes
+import re
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
 from playwright.sync_api import sync_playwright, expect
@@ -62,7 +63,12 @@ def main():
             page.goto(BASE + rel)
             page.locator("a.teacher-checked").first.click()
             expect(page).to_have_url(BASE + ("kk/teachers/" if rel else "teachers/"))
-            page.locator(".enot-support-fab").click()
+            fab = page.locator(".enot-support-fab")
+            if fab.is_visible():
+                fab.click()
+            else:
+                expect(fab).to_have_class(re.compile(r"\bfooter-control-covered\b"))
+                page.locator(".site-footer a[data-enot-support-open]").click()
             form = page.locator("#enot-support-form")
             form.locator('[name="email"]').fill("test@example.invalid")
             form.locator('[name="app"]').select_option(index=1)
