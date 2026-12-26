@@ -230,13 +230,38 @@ function pickClosest(options, score, random) {
   return tied[randomInt(0, tied.length - 1, random)];
 }
 
-export function generateComparisonBlock({ difficulty, count }, random = Math.random) {
+// Editable worksheets need the same prefix for every count. Draw one equality
+// per round and randomize pairs of opposite inequalities independently.
+function progressiveSigns(level, equalLeft, unequalLeft, random) {
+  const period = level === 'TEST' ? 8 : level === 'EASY' ? 9 : 3;
+  let slot, opposite;
+  return i => {
+    if (i % period === 0) slot = randomInt(0, period - 1, random);
+    // Spread any surplus equalities at the end of a finite number catalog.
+    if (!unequalLeft || (equalLeft && (i % period === slot || equalLeft > unequalLeft))) {
+      equalLeft--;
+      return 1;
+    }
+    unequalLeft--;
+    if (opposite !== undefined) {
+      const sign = opposite;
+      opposite = undefined;
+      return sign;
+    }
+    const sign = randomInt(0, 1, random) * 2;
+    opposite = 2 - sign;
+    return sign;
+  };
+}
+
+export function generateComparisonBlock({ difficulty, count }, random = Math.random, { progressive = false } = {}) {
   const buckets = catalog(difficulty).map(b => ({ ...b, remaining: b.total, swaps: new Map() }));
   const capacity = buckets.reduce((sum, b) => sum + b.total, 0);
   const limit = Math.min(capacity, MAX_COMPARISON_BLOCK_SIZE);
   if (!Number.isSafeInteger(count) || count < 1 || count > limit) throw new RangeError(`Comparison count must be between 1 and ${limit}`);
   const equalCapacity = buckets.filter(b => b.distance === 0).reduce((sum, b) => sum + b.total, 0);
-  const signs = signCounts(difficulty, count, equalCapacity, capacity - equalCapacity, random);
+  const progressiveSign = progressive && progressiveSigns(difficulty, equalCapacity, capacity - equalCapacity, random);
+  const signs = !progressive && signCounts(difficulty, count, equalCapacity, capacity - equalCapacity, random);
   const groupCounts = new Map();
   const distances = [0, 0, 0, 0];
   let lastSign = -1, run = 0, lastGroup, complexity = 0, unequal = 0;
@@ -244,8 +269,8 @@ export function generateComparisonBlock({ difficulty, count }, random = Math.ran
   const tasks = [];
   const usedExpressions = difficulty === 'NORMAL' || difficulty === 'HARD' ? new Set() : null;
   for (let i = 0; i < count; i++) {
-    const sign = nextSign(signs, lastSign, run, random);
-    signs[sign]--;
+    const sign = progressive ? progressiveSign(i) : nextSign(signs, lastSign, run, random);
+    if (!progressive) signs[sign]--;
     run = sign === lastSign ? run + 1 : 1;
     lastSign = sign;
     let options = buckets.filter(b => b.remaining > 0 && (b.distance === 0) === (sign === 1));

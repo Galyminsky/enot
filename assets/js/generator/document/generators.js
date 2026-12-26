@@ -10,7 +10,7 @@ import { DocumentError, fields, text, integer, requireValue, random, LIMITS } fr
 
 const adapters = {
   arithmetic: [generateArithmeticBlock, p => arithmeticCapacity(p.operation, p.difficulty), ['operation', 'format']],
-  comparison: [generateComparisonBlock, p => Math.min(comparisonCapacity(p.difficulty), MAX_COMPARISON_BLOCK_SIZE), []],
+  comparison: [(p, rng) => generateComparisonBlock(p, rng, { progressive: true }), p => Math.min(comparisonCapacity(p.difficulty), MAX_COMPARISON_BLOCK_SIZE), []],
   fractions: [generateFractionBlock, p => fractionCapacity(p.difficulty, p.type), ['type']],
   equations: [generateEquationBlock, p => equationCapacity(p.difficulty, p.template) ?? MAX_ADVANCED_EQUATION_BLOCK_SIZE, ['template']],
   movement: [generateMovementBlock, p => movementCapacity(p.difficulty, p.scenario), ['scenario']],
