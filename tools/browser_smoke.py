@@ -367,13 +367,29 @@ def main():
             expect(dialog).to_be_visible()
             form = dialog.locator("form")
             msg = form.locator('[name="message"]')
-            form.locator('[name="email"]').fill("test@example.invalid")
+            email = form.locator('[name="email"]')
+            submit = form.locator('button[type="submit"]')
+            requests_before_validation = len(submitted)
+            submit.click()
+            expect(email).to_be_focused()
+            expect(email).to_have_attribute("aria-invalid", "true")
+            expect(email).to_have_css("border-top-color", "rgb(166, 41, 41)")
+            expect(email).to_have_css("outline-color", "rgb(7, 85, 184)")
+            expect(email).to_have_css("outline-style", "solid")
+            assert len(submitted) == requests_before_validation
+            if width < 768:
+                assert email.evaluate("""(field) => {
+                    const header = field.closest('dialog').querySelector('.enot-support-closebar');
+                    const labelTop = field.labels[0].getBoundingClientRect().top;
+                    return labelTop >= header.getBoundingClientRect().bottom
+                        && field.getBoundingClientRect().bottom <= innerHeight;
+                }"""), f"Focused invalid field or label obscured on {path or 'RU home'}"
+            email.fill("test@example.invalid")
             form.locator('[name="app"]').select_option("СчётЕнот")
             topic = form.locator('[name="topic"]')
             topic.select_option(index=1)
             form.locator('[name="consent"]').check()
             msg.fill("   ")
-            submit = form.locator('button[type="submit"]')
             submit.click()
             expect(msg).to_have_attribute("aria-invalid", "true")
             assert msg.evaluate("(el) => el.validity.customError")

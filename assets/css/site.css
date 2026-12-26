@@ -555,11 +555,11 @@ a:hover { text-decoration-thickness: .12em; }
 .home-support { padding-block:var(--section-space); }
 .home-support > .container { --stack-gap:24px; }
 .home-contact-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
-.home-contact-card { display:flex; align-items:center; gap:18px; min-width:0; min-height:100px; padding:20px 24px; width:100%; max-width:600px; justify-self:center; border-radius:20px; background:var(--color-background); color:#272524; box-shadow:0 5px 18px rgb(20 48 89 / .12); text-decoration:none; }
+.home-contact-card { display:flex; align-items:center; gap:18px; min-width:0; min-height:100px; padding:20px 24px; width:100%; max-width:600px; justify-self:center; border-radius:20px; background:var(--color-background); color:var(--color-text); box-shadow:0 5px 18px rgb(20 48 89 / .12); text-decoration:none; }
 .home-contact-card img { width:48px; height:48px; flex:none; }
 .home-contact-card__text { min-width:0; display:grid; gap:4px; overflow-wrap:anywhere; }
 .home-contact-card__name { font-size:1rem; font-weight:700; line-height:1.35; }
-.home-contact-card__detail { font-size:1rem; line-height:1.375; color:#566272; }
+.home-contact-card__detail { font-size:1rem; line-height:1.375; color:var(--color-text-secondary); }
 .home-contact-card:hover .home-contact-card__detail { text-decoration:underline; }
 .home-contact-card:active { box-shadow:0 2px 8px rgb(20 48 89 / .12); }
 @media (min-width:48rem) {
@@ -664,7 +664,7 @@ a:hover { text-decoration-thickness: .12em; }
 .product-document-card > img { width:40px; height:40px; flex:none; }
 .product-document-card__text { display:grid; gap:6px; min-width:0; overflow-wrap:anywhere; }
 .product-document-card__title { font-size:1.125rem; font-weight:700; line-height:1.35; }
-.product-document-card__description { font-size:1rem; line-height:1.375; color:#566272; }
+.product-document-card__description { font-size:1rem; line-height:1.375; color:var(--color-text-secondary); }
 .product-document-card:hover .product-document-card__title { text-decoration:underline; }
 @media (max-width:47.999rem) {
   .product-hero.section--hero { padding-block:24px 32px; }

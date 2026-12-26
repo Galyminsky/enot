@@ -45,7 +45,19 @@
     message.setCustomValidity(!trimmedMessage ? copy.invalid : trimmedMessage.length > message.maxLength ? copy.limit : '');
     form.querySelectorAll('[aria-invalid]').forEach(el => {el.removeAttribute('aria-invalid');el.classList.remove('enot-support-invalid');});
     const invalid = [...form.elements].filter(el => el.willValidate && !el.validity.valid);
-    if(invalid.length){invalid.forEach(el=>{el.setAttribute('aria-invalid','true');el.classList.add('enot-support-invalid');});announce(copy.invalid,true);invalid[0].reportValidity();invalid[0].focus();return;}
+    if (invalid.length) {
+      for (const field of invalid) {
+        field.setAttribute('aria-invalid', 'true');
+        field.classList.add('enot-support-invalid');
+      }
+      announce(copy.invalid, true);
+      const first = invalid[0];
+      first.reportValidity();
+      first.focus({preventScroll: true});
+      // Some browsers reveal the field during native validation but leave its label behind the sticky bar.
+      (first.labels?.[0] ?? first).scrollIntoView({block: 'nearest'});
+      return;
+    }
     if(form.elements.botcheck.checked){announce(copy.error,true);return;}
     pending=true; submit.disabled=true; submit.textContent=copy.sending; form.setAttribute('aria-busy','true');announce(copy.sending);
     const fields=[...form.querySelectorAll('input:not([type=hidden]),select,textarea')];

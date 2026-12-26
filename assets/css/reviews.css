@@ -23,7 +23,7 @@
 .enot-review__stars { font-size:1.375rem; line-height:1.25; white-space:nowrap; }
 .enot-review blockquote { margin:0; font-size:1rem; line-height:1.45; }
 .enot-review__source { margin-block-start:auto; padding-block-start:var(--space-16); color:var(--color-text-secondary); font-size:var(--caption-size); line-height:1.35; }
-.enot-reviews__link { justify-self:start; display:inline-flex; align-items:center; flex-wrap:wrap; gap:var(--space-8); min-block-size:44px; font-weight:var(--font-bold); font-size:1.125rem; text-decoration:none; }
+.enot-reviews__link { justify-self:start; display:inline-flex; align-items:center; flex-wrap:wrap; gap:var(--space-8); min-block-size:var(--control-min); font-weight:var(--font-bold); font-size:1.125rem; text-decoration:none; }
 .enot-reviews__link:hover { text-decoration:underline; }
 @media(min-width:64rem) { .enot-reviews__grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(forced-colors:active) { .enot-review { border:1px solid CanvasText; } .enot-rating__star,.enot-review__stars { color:CanvasText; } }
