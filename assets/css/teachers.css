@@ -12,7 +12,7 @@
 .teachers-page .teacher-breadcrumb a:hover{text-decoration:underline}
 .teachers-page .teacher-grid{display:grid;gap:var(--grid-gap);grid-template-columns:minmax(0,1fr)}
 .teachers-page .teacher-profile{align-items:center}
-.teachers-page .teacher-portrait{aspect-ratio:1;display:grid;place-content:center;gap:var(--space-12);padding:var(--space-24);background:var(--color-surface-blue);border:1px solid var(--color-border);border-radius:var(--radius-lg);box-shadow:var(--shadow-surface);overflow:hidden;position:relative}
+.teachers-page .teacher-portrait{aspect-ratio:1;display:grid;place-content:center;gap:var(--space-12);border-radius:var(--radius-lg);box-shadow:var(--shadow-surface);overflow:hidden;position:relative;width:100%;max-width:420px;justify-self:center}
 .teachers-page .teacher-portrait img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
 .teachers-page .teacher-portrait h3{color:var(--color-primary)}
 .teachers-page .teacher-profile-copy{display:grid;gap:var(--space-16);min-width:0}
@@ -35,6 +35,10 @@
 .teachers-page .teacher-app-identity img{width:80px;height:80px;object-fit:contain;flex:none}
 .teachers-page .teacher-app-identity>div{min-width:0}
 .teachers-page .teacher-app-identity h3{margin-bottom:var(--space-8)}
+.teachers-page .teacher-app{grid-template-rows:auto 1fr auto;height:100%}
+.teachers-page .teacher-app-link{color:var(--color-primary);font-weight:700;align-self:end}
+.teachers-page .teacher-app:hover .teacher-app-link,.teachers-page .teacher-app:focus-visible .teacher-app-link{text-decoration:underline}
+.teachers-page .teacher-profile-copy .teacher-facts>div:nth-child(-n+2){background:var(--color-surface-blue);border-radius:var(--radius-lg);padding:var(--space-16)}
 .teachers-page .teacher-thanks{align-items:center}
 .teachers-page .teacher-lead{color:var(--color-text)}
 .teachers-page .teacher-highlight{color:var(--color-primary)}
@@ -46,7 +50,7 @@
  .teachers-page .teacher-advice{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(min-width:64rem){
- .teachers-page .teacher-profile{grid-template-columns:minmax(0,486fr) minmax(0,690fr)}
+ .teachers-page .teacher-profile{grid-template-columns:minmax(0,420fr) minmax(0,756fr)}
  .teachers-page .teacher-intro{grid-template-columns:minmax(0,996fr) minmax(0,180fr);gap:var(--grid-gap)}
  .teachers-page .teacher-intro-copy .type-feature-body{max-width:894px}
  .teachers-page .teacher-art{display:block;width:100%;height:auto;align-self:center}
@@ -59,11 +63,10 @@
  .teachers-page .teacher-approach-top .teacher-art{width:251px;justify-self:end}
  .teachers-page .teacher-thanks{grid-template-columns:minmax(0,894fr) minmax(0,282fr)}
  .teachers-page .teacher-thanks .teacher-art{width:240px;justify-self:end}
- .teachers-page .teacher-advice .principle-card{min-height:304px}
- .teachers-page .teacher-app{min-height:227px}
+ .teachers-page .teacher-app{min-height:0}
  .teachers-page .teacher-app-note{max-width:996px}
 }
 @media(max-width:47.99rem){
- .teachers-page .teacher-portrait{max-width:486px;width:100%;justify-self:center}
+ .teachers-page .teacher-portrait{max-width:320px;width:100%;justify-self:center}
  .teachers-page .teacher-app-identity img{width:64px;height:64px}
 }
