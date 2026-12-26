@@ -16,6 +16,28 @@ def pages():
         if ".git" not in path.parts and "node_modules" not in path.parts:
             yield BASE + path.relative_to(ROOT).as_posix().removesuffix("index.html")
 
+def overlaps_footer(control):
+    return control.evaluate("""(el) => {
+        const footer = document.querySelector('.footer-navigation');
+        if (!footer || getComputedStyle(el).position !== 'fixed') return false;
+        const a = el.getBoundingClientRect(), b = footer.getBoundingClientRect();
+        return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    }""")
+
+
+def support_entry(page):
+    """The fixed action yields to footer links whenever it would cover them."""
+    fab = page.locator(".enot-support-fab")
+    expect(fab).to_have_count(1)
+    if fab.is_visible():
+        return fab
+    expect(fab).to_have_class(re.compile(r"\bfooter-control-covered\b"))
+    assert overlaps_footer(fab), "Support action hidden outside the footer"
+    fallback = page.locator(".site-footer a[data-enot-support-open]")
+    expect(fallback).to_be_visible()
+    return fallback
+
+
 def main():
     missing = []
     submitted = []
@@ -81,10 +103,11 @@ def main():
             for url in routes:
                 page.goto(url, wait_until="load")
                 page.evaluate("document.fonts.ready")
+                page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
                 if page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"):
                     layout.append(f"{width}px {url}")
                 expect(page.locator("#enot-support-dialog")).to_have_count(1)
-                expect(page.locator(".enot-support-fab")).to_be_visible()
+                expect(support_entry(page)).to_be_visible()
                 assert page.evaluate("window.__cspViolations") == [], f"CSP violation on {url}"
         print(f"Checked {len(routes)} routes at 5 viewport widths.")
         text_overflow = []
@@ -96,7 +119,7 @@ def main():
                 page.evaluate("document.fonts.ready")
                 if page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"):
                     text_overflow.append(f"{width}px {url}")
-                page.locator(".enot-support-fab").click()
+                support_entry(page).click()
                 expect(page.locator("#enot-support-dialog")).to_be_visible()
                 page.keyboard.press("Escape")
         print(f"TEXT RESIZE: {len(routes)*2} route/viewport states at 200% root text size; overflow: {text_overflow}")
@@ -114,6 +137,14 @@ def main():
                 top = page.locator(".site-back-top")
                 expect(top).to_be_hidden()
                 page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+                page.wait_for_function("""() => {
+                    const el = document.querySelector('.site-back-top');
+                    return !el.hidden;
+                }""")
+                if not top.is_visible():
+                    expect(top).to_have_class(re.compile(r"\bfooter-control-covered\b"))
+                    assert overlaps_footer(top)
+                    page.evaluate("window.scrollTo(0, 450)")
                 expect(top).to_be_visible()
                 assert top.evaluate("(el) => el.getBoundingClientRect().left < 30")
                 top.click()
@@ -187,12 +218,17 @@ def main():
             page.goto(BASE + prefix, wait_until="load")
             expect(page.locator('main a[href$=".apk"]')).to_have_count(0)
             expect(page.locator(f'header a[href="/{prefix}download/"]')).to_have_count(2)
-            for path, count in (("zadachenot/", 2), ("download/", 1)):
-                page.goto(BASE + prefix + path, wait_until="load")
-                buttons = page.locator('main a[href$="/zadachenot-v1.1/zadachenot-1.1.apk"]')
-                expect(buttons).to_have_count(count)
-                for button in buttons.all():
-                    expect(button).to_have_text(apk_label)
+            page.goto(BASE + prefix + "zadachenot/", wait_until="load")
+            expect(page.locator('main a[href$=".apk"]')).to_have_count(0)
+            for block in (".product-hero", ".product-install"):
+                primary = page.locator(f"{block} .button--hero")
+                expect(primary).to_have_attribute("href", re.compile(r"^https://play\.google\.com/store/apps/details\?id=com\.galyaminsky\.zadachenot"))
+                secondary = page.locator(f"{block} .button--secondary")
+                assert secondary.evaluate("(el) => new URL(el.href).pathname") == f"/{prefix}download/"
+            page.goto(BASE + prefix + "download/", wait_until="load")
+            buttons = page.locator('main a[href$="/zadachenot-v1.1/zadachenot-1.1.apk"]')
+            expect(buttons).to_have_count(1)
+            expect(buttons).to_have_text(apk_label)
 
         # Real generator flows, using the same offline HTTPS routing and the actual CSP.
         g = ctx.new_page()
@@ -373,7 +409,7 @@ def main():
         for width, path in ((390, ""), (1440, "kk/schetenot/"), (390, "en/privacy/")):
             page.set_viewport_size({"width": width, "height": 780})
             page.goto(BASE + path, wait_until="load")
-            fab = page.locator(".enot-support-fab")
+            fab = support_entry(page)
             fab.click()
             dialog = page.locator("#enot-support-dialog")
             expect(dialog).to_be_visible()

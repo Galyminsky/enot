@@ -12,6 +12,7 @@ ROOT=Path(__file__).resolve().parents[1]
 ASSETS={"download.css":"assets/css/download.css","site.css":"assets/css/site.css","v2.css":"assets/css/v2.css",
         "navigation.js":"assets/js/navigation.js",
         "home.css":"assets/css/home.css","home.js":"assets/js/home.js",
+        "product-pages.css":"assets/css/product-pages.css",
         "support.css":"assets/css/support.css","support.js":"assets/js/support.js",
         "reviews.css":"assets/css/reviews.css",
         "teachers.css":"assets/css/teachers.css",

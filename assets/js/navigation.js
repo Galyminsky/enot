@@ -39,6 +39,10 @@
     window.addEventListener("scroll", keepFooterClear, {passive: true});
     window.addEventListener("resize", keepFooterClear);
     window.addEventListener("load", keepFooterClear, {once: true});
+    // Content can reflow without a window resize (font scaling, fonts, disclosures).
+    const layoutObserver = new ResizeObserver(keepFooterClear);
+    layoutObserver.observe(document.body);
+    layoutObserver.observe(footerGrid);
     keepFooterClear();
   }
 })();
