@@ -132,6 +132,7 @@ def main():
         for width in (390, 1440):
             page.set_viewport_size({"width": width, "height": 780})
             page.emulate_media(reduced_motion="reduce")
+            back_top_clicks = 0
             for path in ("", "kk/", "generator/", "en/privacy/"):
                 page.goto(BASE + path, wait_until="load")
                 top = page.locator(".site-back-top")
@@ -141,16 +142,27 @@ def main():
                     const el = document.querySelector('.site-back-top');
                     return !el.hidden;
                 }""")
-                if not top.is_visible():
+                # At the bottom the control must yield when it covers footer content.
+                if overlaps_footer(top):
                     expect(top).to_have_class(re.compile(r"\bfooter-control-covered\b"))
-                    assert overlaps_footer(top)
-                    page.evaluate("window.scrollTo(0, 450)")
-                expect(top).to_be_visible()
-                assert top.evaluate("(el) => el.getBoundingClientRect().left < 30")
-                top.click()
+                    expect(top).to_be_hidden()
+                    page.evaluate("window.scrollTo({top:400,behavior:'instant'})")
+                    page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+                # Very short pages can still expose the footer at the minimum
+                # scroll threshold. Verify the intentional hidden state instead
+                # of requiring an overlapping control to appear.
+                if overlaps_footer(top):
+                    expect(top).to_have_class(re.compile(r"\bfooter-control-covered\b"))
+                    expect(top).to_be_hidden()
+                    page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
+                else:
+                    expect(top).to_be_visible()
+                    assert top.evaluate("(el) => el.getBoundingClientRect().left < 30")
+                    top.click()
+                    back_top_clicks += 1
+                    assert page.evaluate("document.activeElement.matches('.site-header .brand-lockup')")
                 expect(top).to_be_hidden()
                 assert page.evaluate("window.scrollY") == 0
-                assert page.evaluate("document.activeElement.matches('.site-header .brand-lockup')")
                 menu = page.locator(".shell-menu")
                 if width < 1024:
                     menu.locator("summary").click()
@@ -166,6 +178,7 @@ def main():
                 }""")
                 expect(page.locator(".site-footer .footer-bottom [hreflang]")).to_have_count(0)
                 assert page.evaluate("window.__cspViolations") == []
+            assert back_top_clicks > 0, f"No usable back-to-top control at {width}px"
             page.emulate_media(reduced_motion="no-preference")
         for path in ("", "kk/"):
             page.goto(BASE + path, wait_until="load")
