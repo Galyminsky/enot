@@ -274,6 +274,18 @@ def main():
         expect(g.locator("#paper-slot .gen-sheet-svg")).to_be_visible()
         expect(g.locator("#paper-slot .gen-sheet-svg")).to_have_attribute("aria-label", "Рабочий лист: 6 заданий")
 
+        # Zoom changes CSS dimensions only, keeping the same rendered sheet.
+        g.evaluate("window.__sheetBeforeZoom = document.querySelector('#paper-slot svg')")
+        g.locator('[data-action="zoom-in"]').click()
+        assert g.evaluate("window.__sheetBeforeZoom === document.querySelector('#paper-slot svg')")
+        g.locator('[data-action="zoom-reset"]').click()
+        assert g.evaluate("window.__sheetBeforeZoom === document.querySelector('#paper-slot svg')")
+        g.locator('[data-view="solutions"]').click()
+        assert g.evaluate("window.__sheetBeforeZoom !== document.querySelector('#paper-slot svg')")
+        g.locator('[data-view="color"]').click()
+        expect(g.locator("#paper-slot .gen-sheet-svg")).to_have_attribute("aria-label", "Рабочий лист: 6 заданий")
+        g.evaluate("delete window.__sheetBeforeZoom")
+
         def snapshot():
             return g.evaluate("""() => {
                 const active = JSON.parse(localStorage.getItem('enot.generator.active.v1'));

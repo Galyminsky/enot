@@ -34,7 +34,17 @@ const font = (size,weight=400) => `${weight} ${size}px Nunito, sans-serif`;
 function measureContext() {
     const ctx = document.createElement('canvas').getContext('2d');
     if(!ctx) throw Error('MEASURE_UNAVAILABLE');
-    return (text,size=14,weight=400) => {ctx.font=font(size,weight);return ctx.measureText(text).width;};
+    const widths = new Map();
+    let currentFont;
+    return (text,size=14,weight=400) => {
+        const f=font(size,weight), key=f+'|'+text;
+        if(widths.has(key)) return widths.get(key);
+        if(currentFont!==f){ctx.font=f;currentFont=f;}
+        const width=ctx.measureText(text).width;
+        // Per-layout cache; bounded even for a worksheet with many unique lines.
+        if(widths.size<8192)widths.set(key,width);
+        return width;
+    };
 }
 function wrap(value,width,measure,size=12,weight=400) {
     const rows=[];
@@ -317,7 +327,7 @@ async function getLogo(mono=false) {
 export async function paintPrintSheet(page,canvas,dpi=300) {
     const im=await getLogo(page.mono);canvas.width=Math.round(W*dpi/72);canvas.height=Math.round(H*dpi/72);
     // Alpha surfaces avoid colored subpixel text fringes in Firefox monochrome output.
-    const ctx=canvas.getContext('2d',{alpha:page.mono});if(!ctx)throw Error('CANVAS_UNAVAILABLE');
+    const ctx=canvas.getContext('2d',{alpha:page.mono,willReadFrequently:true});if(!ctx)throw Error('CANVAS_UNAVAILABLE');
     ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.fillStyle='white';ctx.fillRect(0,0,W,H);ctx.textBaseline='alphabetic';
     for(const o of page.ops) {
         if(o.kind==='text'){ctx.font=font(o.size,o.weight);ctx.textAlign=o.align;ctx.fillStyle=o.color;ctx.fillText(o.value,o.x,o.y);}

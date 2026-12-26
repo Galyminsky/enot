@@ -1,5 +1,5 @@
-import { buildPrintPages, renderPrintSheet } from './print-layout.js?v=023d00ed5a23';
-import { createPrintPdf } from './print-pdf.js?v=146306874d36';
+import { buildPrintPages, renderPrintSheet } from './print-layout.js?v=d21c50735486';
+import { createPageCache } from './preview-cache.js?v=63c9de393d9e';
 import { createDocument, applyCommand, createProjection, createDraftStore } from './document/index.js';
 import { arithmeticCapacity } from './core/arithmetic.js';
 import { comparisonCapacity, MAX_COMPARISON_BLOCK_SIZE } from './core/comparison.js';
@@ -52,8 +52,9 @@ const defaults = t => ({ difficulty: 'EASY', count: isWord(t) ? 2 : 6, ...(t ===
 const UI_MAX_BLOCK_TASKS = 100, UI_MAX_DOCUMENT_TASKS = 500;
 const store = createDraftStore(), key = lang === 'en' ? 'enot.generator.active.en.v1' : 'enot.generator.active.v1', dlg = $('gen-dialog');
 const initialOptions = () => ({ name: true, class: true, date: true, example: false, layout: 'auto' });
-let doc, expanded, page = 0, zoom = 75, mobileView = 'constructor', failed = false, errorText = '', storageError = '', layoutError = '', pages = [], pageSets = {}, options = initialOptions(), dialogState;
-let exporting = false;
+let doc, expanded, page = 0, zoom = 75, mobileView = 'constructor', failed = false, errorText = '', storageError = '', layoutError = '', pages = [], options = initialOptions(), dialogState;
+let exporting = false, displayedPage;
+const pageCache = createPageCache(measurePages);
 let savedRevision = null, activeRecord = null;
 const identity = () => ({ documentId: doc.id, expectedRevision: doc.revision });
 function persist() {
@@ -133,17 +134,20 @@ function command(type, args = {}, after) {
             fail(tr(`Рабочий лист может содержать не более ${UI_MAX_DOCUMENT_TASKS} заданий. Уменьшите количество.`, `A worksheet can contain at most ${UI_MAX_DOCUMENT_TASKS} exercises. Reduce the quantity.`));
             return false;
         }
-        const previousId = doc.id;
+        const previousDoc = doc;
         doc = applyCommand(doc, { type, ...identity(), ...args });
-        if (doc.id !== previousId) savedRevision = null;
+        if (doc.id !== previousDoc.id) savedRevision = null;
         if (!['updateSettings', 'updateMetadata', 'moveBlock'].includes(type)) {
             failed = false;
             errorText = '';
         }
         page = 0;
         after?.();
-        persist();
-        refresh();
+        if (doc !== previousDoc) persist();
+        if (type === 'updateMetadata') {
+            syncSettings();
+            renderPreview();
+        } else refresh();
         return true;
     }
     catch (e) {
@@ -420,7 +424,7 @@ function exampleFor(b) {
     }
     return b.type === 'comparison' ? tr("Сначала вычисли значения обеих сторон, затем сравни их.", "Calculate both sides, then compare their values.") : b.type === 'fractions' ? tr("Определи, что требуется найти, и используй правило для данного вида дробей.", "Identify what you need to find and apply the appropriate fraction rule.") : b.type === 'equations' ? tr("Найди неизвестное обратным действием, затем выполни проверку.", "Use inverse operations to find the unknown, then check your answer.") : isWord(b.type) ? tr("Запиши известные величины, выбери действие и укажи единицу измерения.", "Write the known quantities, choose an operation and include the unit.") : tr("Определи неизвестное и выполни соответствующее действие.", "Identify the unknown and use the appropriate operation.");
 }
-function measurePages(v) {
+function measurePages(doc, options, v) {
     if (doc.blocks.reduce((n, b) => n + b.tasks.length, 0) > UI_MAX_DOCUMENT_TASKS)
         throw Error('LAYOUT_LIMIT');
     return buildPrintPages(doc, createProjection(doc, profile(v)), options, heading, exampleFor);
@@ -431,15 +435,19 @@ function paper(page) {
 function renderPreview() {
     layoutError = '';
     try {
-        const next = { color: measurePages('color'), monochrome: measurePages('monochrome'), solutions: measurePages('solutions') };
-        pageSets = next;
-        pages = pageSets[view()];
+        const current = view();
+        pages = pageCache.get(doc, options, current);
         page = Math.min(page, Math.max(0, pages.length - 1));
-        if (options.layout === 'single' && pageSets.color.length > 1)
+        // Both worksheet colors use identical pagination. The solution pages
+        // are a separate version and do not count towards a single worksheet.
+        const worksheets = options.layout === 'single'
+            ? (current === 'solutions' ? pageCache.get(doc, options, 'color') : pages)
+            : null;
+        if (worksheets && worksheets.length > 1)
             layoutError = tr("Задания не помещаются на одну страницу А4. Выберите автоматическую компоновку или уменьшите количество заданий.", "The exercises do not fit on one A4 page. Choose automatic layout or reduce the number of exercises.");
     }
     catch {
-        pageSets={}; pages=[]; page=0;
+        pageCache.clear(); pages=[]; page=0;
         layoutError = tr("Не удалось разместить задания на листе. Уменьшите объём документа.", "Could not fit the exercises on the worksheet. Reduce the number of exercises.");
 
     }
@@ -450,7 +458,11 @@ function showPage() {
     const slot = $('paper-slot');
     $('word-app-link').hidden = !pages.length || !!layoutError ||
         !doc.blocks.some(block => isWord(block.type) && block.tasks.length > 0);
-    slot.replaceChildren(pages.length ? paper(pages[page]) : make('p', 'gen-empty', tr("Предпросмотр появится после добавления заданий.", "The preview will appear after you add exercises.")));
+    const current = pages[page] ?? null;
+    if (current !== displayedPage) {
+        slot.replaceChildren(current ? paper(current) : make('p', 'gen-empty', tr("Предпросмотр появится после добавления заданий.", "The preview will appear after you add exercises.")));
+        displayedPage = current;
+    }
     slot.dataset.zoom = String(zoom);
     $('zoom-label').textContent = matchMedia('(max-width:850px)').matches && zoom === 75 ? tr("По ширине", "Fit width") : `${zoom}%`;
     $('page-number').textContent = pages.length ? tr(`${page + 1} из ${pages.length}`, `${page + 1} of ${pages.length}`) : tr("0 из 0", "0 of 0");
@@ -474,7 +486,7 @@ function openPrint(pdf) {
     const body = make('div', 'gen-dialog-body');
     try {
         for (const [v, title, desc] of [['color', tr("Цветной рабочий лист", "Color worksheet"), tr("Фирменное оформление", "Full-color design")], ['monochrome', tr("Чёрно-белый рабочий лист", "Black-and-white worksheet"), tr("Экономичная печать", "Ink-saving print")], ['solutions', tr("Ответы и решения", "Answers and worked solutions"), tr("Для проверки заданий", "For checking answers")]]) {
-            const set = pageSets[v];
+            const set = pageCache.get(doc,options,v);
             dialogState.sets[v] = set;
             const input = make('input');
             input.type = 'checkbox';
@@ -514,6 +526,7 @@ async function printSelected() {
     controls.forEach(c=>c.disabled=true);
     const statusLine = dlg.querySelector('.gen-dialog-footer span');
     try {
+        const { createPrintPdf } = await import('./print-pdf.js?v=35ed52ccaa29');
         const blob = await createPrintPdf(chosen, (i,n)=> { statusLine.textContent=tr(`Формируем PDF: ${i} из ${n}`, `Preparing PDF: ${i} of ${n}`); });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -593,12 +606,12 @@ function click(e) {
     const act = el.dataset.action, card = el.closest('[data-block]'), b = card && doc.blocks.find(x => x.id === card.dataset.block);
     if (el.dataset.view) {
         try {
+            const previous = doc;
             doc = applyCommand(doc, { type: 'updateSettings', ...identity(), settings: { ...doc.settings, ...profile(el.dataset.view) } });
+            if (doc===previous) return;
             persist();
             page = 0;
-            pages = pageSets[view()] || [];
-            showPage();
-            status();
+            renderPreview();
         }
         catch (e) {
             fail(errorMessage(e));

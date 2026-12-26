@@ -1,22 +1,34 @@
-import { PAPER, paintPrintSheet } from './print-layout.js?v=023d00ed5a23';
+import { PAPER, paintPrintSheet } from './print-layout.js?v=d21c50735486';
 // Lossless 300-dpi image PDF: no external requests, packages, fonts or PDF services.
 // The browser's print route remains vector-based. Only one raster page is held at a time.
 const encoder=new TextEncoder();
 const enc=s=>encoder.encode(s);
 const pt=n=>n.toFixed(4);
 const pause=()=>new Promise(resolve=>setTimeout(resolve,0));
-async function rgbStream(ctx,width,height) {
-    const rgba=ctx.getImageData(0,0,width,height).data;
-    const stride=width*3,raw=new Uint8Array((stride+1)*height);
-    // PNG Up prediction helps compress white backgrounds, grids and small glyphs.
-    for(let y=0;y<height;y++){
-        let off=y*(stride+1);raw[off++]=2;
-        for(let x=0;x<width;x++){
-            const i=(y*width+x)*4,prev=i-width*4;
-            for(let c=0;c<3;c++)raw[off++]=(rgba[i+c]-(y?rgba[prev+c]:0))&255;
+// At most 128 scanlines of RGBA and predicted RGB are allocated at once.
+export async function rgbStream(ctx,width,height) {
+    const stride=width*3, rgbaStride=width*4, stripeRows=128;
+    let y=0, previous=new Uint8Array(rgbaStride);
+    const stripes=new ReadableStream({
+        pull(controller){
+            if(y>=height){controller.close();return;}
+            const rows=Math.min(stripeRows,height-y);
+            const rgba=ctx.getImageData(0,y,width,rows).data;
+            const raw=new Uint8Array((stride+1)*rows);
+            // The PNG Up predictor must retain the previous scanline across stripes.
+            for(let row=0;row<rows;row++){
+                let off=row*(stride+1);raw[off++]=2;
+                for(let x=0;x<width;x++){
+                    const i=row*rgbaStride+x*4, prev=i-rgbaStride;
+                    for(let c=0;c<3;c++)raw[off++]=(rgba[i+c]-(row?rgba[prev+c]:previous[x*4+c]))&255;
+                }
+            }
+            previous.set(rgba.subarray((rows-1)*rgbaStride));
+            y+=rows;
+            controller.enqueue(raw);
         }
-    }
-    return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+    });
+    return new Uint8Array(await new Response(stripes.pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
 }
 export async function createPrintPdf(pages,onProgress=()=>{}) {
     if(!pages.length)throw Error('EMPTY_PDF');
