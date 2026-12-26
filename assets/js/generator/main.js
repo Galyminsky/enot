@@ -164,7 +164,7 @@ function syncSettings() {
     $('show-class').checked = options.class;
     $('show-date').checked = options.date;
     $('show-example').checked = options.example;
-    $('settings-summary').replaceChildren(make('span', '', tr("Название листа", "Worksheet title")), make('strong', '', doc.metadata.title || tr("Без названия", "Untitled")), make('span', '', `${tr("Язык: Русский · Компоновка:", "Language: English · Layout:")} ${options.layout === 'single' ? tr("Одна страница А4", "Single A4 page") : tr("Автоматически", "Automatic")}`), btn(tr("Настроить документ", "Worksheet settings"), 'settings', 'gen-button gen-full'));
+    $('settings-summary').replaceChildren(make('span', '', tr("Название листа", "Worksheet title")), make('strong', '', doc.metadata.title || tr("Без названия", "Untitled")), make('span', '', `${tr("Язык: Русский · Компоновка:", "Language: English · Layout:")} ${options.layout === 'single' ? tr("Одна страница А4", "Single A4 page") : tr("Автоматически", "Automatic")}`));
 }
 function field(label, control) {
     return append(make('label', 'gen-field', label), control);
@@ -180,12 +180,21 @@ function select(name, choices, value) {
     }
     return e;
 }
-function countField(p) {
+function quantityLimit(type, p, blockId) {
+    const other = doc.blocks.reduce((sum,b) => sum + (b.id === blockId ? 0 : b.tasks.length),0);
+    return Math.max(0, Math.min(cap[type](p), UI_MAX_BLOCK_TASKS, UI_MAX_DOCUMENT_TASKS-other));
+}
+function quantityHint(max) {
+    return max ? tr(`От 1 до ${max} заданий`, `1–${max} exercises`)
+        : tr("Достигнут предел листа", "Worksheet limit reached");
+}
+function countField(type, p, blockId, inline) {
     const n = make('input');
     n.type = 'number';
     n.name = 'count';
     n.min = 1;
-    n.max = UI_MAX_BLOCK_TASKS;
+    n.max = quantityLimit(type,p,blockId);
+    n.id = inline ? `quantity-${blockId}` : 'dialog-quantity';
     n.value = p.count;
     n.setAttribute('aria-label', tr("Количество заданий", "Number of exercises"));
     const minus = btn('−', 'step', ''), plus = btn('+', 'step', '');
@@ -193,7 +202,20 @@ function countField(p) {
     plus.dataset.delta = 1;
     minus.setAttribute('aria-label', tr("Уменьшить количество", "Decrease quantity"));
     plus.setAttribute('aria-label', tr("Увеличить количество", "Increase quantity"));
-    return field(tr("Количество", "Quantity"), append(make('div', 'gen-stepper'), minus, n, plus));
+    const label = make('label', '', tr("Количество", "Quantity"));
+    label.htmlFor = n.id;
+    const hint = make('span','gen-quantity-hint',quantityHint(Number(n.max)));
+    hint.id = n.id+'-hint';
+    n.setAttribute('aria-describedby', hint.id);
+    const result = append(make('div','gen-field'),label,append(make('div','gen-stepper'),minus,n,plus),hint);
+    updateStepper(n);
+    return result;
+}
+function updateStepper(n) {
+    const value=Number(n.value), max=Number(n.max), valid=Number.isInteger(value)&&value>=1&&value<=max;
+    n.setAttribute('aria-invalid',String(!valid));
+    n.parentElement.querySelector('[data-delta="-1"]').disabled = value<=1;
+    n.parentElement.querySelector('[data-delta="1"]').disabled = !max||value>=max;
 }
 function allowed(type, p, key, labels) {
     return Object.keys(labels).filter(k => {
@@ -205,23 +227,19 @@ function allowed(type, p, key, labels) {
         }
     });
 }
-function fields(type, p, inline = false) {
+function fields(type, p, inline = false, blockId) {
     const wrap = make('div', 'gen-block-fields');
     let top = make('div', 'gen-grid');
-    if (inline) {
-        const direction = select('family', { arithmetic: tr("Арифметика", "Arithmetic"), comparison: tr("Сравнение", "Comparison"), fractions: tr("Дроби", "Fractions"), equations: tr("Уравнения", "Equations"), word: tr("Текстовые задачи", "Word problems") }, isWord(type) ? 'word' : type);
-        direction.disabled = true;
-        top.append(field(tr("Направление", "Topic"), direction));
-    }
     if (type === 'arithmetic')
         top.append(field(tr("Тип задания", "Exercise type"), select('operation', ops, p.operation)));
-    if (isWord(type)) {
+    if (isWord(type) && !inline && !blockId) {
         const t = select('wordType', Object.fromEntries(Object.entries(families).filter(([k]) => isWord(k))), type);
-        t.disabled = inline;
         top.append(field(tr("Тема", "Topic"), t));
     }
-    if (top.children.length)
+    if (top.children.length) {
+        if(top.children.length===1)top.classList.remove('gen-grid');
         wrap.append(top);
+    }
     if (type === 'fractions' || type === 'equations' || isWord(type)) {
         const k = type === 'fractions' ? 'type' : type === 'equations' ? 'template' : 'scenario';
         const labels = type === 'fractions' ? fractionNames : type === 'equations' ? eqNames : scenarios;
@@ -230,15 +248,12 @@ function fields(type, p, inline = false) {
     }
     if (type === 'arithmetic' && !inline)
         wrap.append(field(tr("Формат", "Format"), select('format', formats, p.format)));
-    wrap.append(append(make('div', 'gen-grid gen-count-row'), field(tr("Сложность", "Difficulty"), select('difficulty', levels, p.difficulty)), countField(p)));
+    wrap.append(append(make('div', 'gen-grid gen-count-row'), field(tr("Сложность", "Difficulty"), select('difficulty', levels, p.difficulty)), countField(type,p,blockId,inline)));
     if (type === 'arithmetic') {
         if (inline)
             wrap.append(field(tr("Формат", "Format"), select('format', formats, p.format)));
         const factor = ['multiplication', 'division'].includes(p.operation), range = factor ? { TEST: 3, EASY: 5, NORMAL: 10, HARD: 12 }[p.difficulty] : { TEST: 10, EASY: 10, NORMAL: 20, HARD: 30 }[p.difficulty];
-        const r = make('input');
-        r.readOnly = true;
-        r.value = factor ? tr(`Таблица до ${range}`, `Times tables up to ${range}`) : tr(`В пределах ${range}`, `Within ${range}`);
-        wrap.append(field(tr("Диапазон", "Range"), r));
+        wrap.append(make('p','gen-range',factor ? tr(`Таблица до ${range}`, `Times tables up to ${range}`) : tr(`В пределах ${range}`, `Within ${range}`)));
     }
     return wrap;
 }
@@ -262,10 +277,12 @@ function normalizeSubtype(type, p) {
     }
     return p;
 }
-function issue(type, p) {
+function issue(type, p, blockId) {
     try {
-        const max = Math.min(cap[type](p), UI_MAX_BLOCK_TASKS);
-        return Number.isInteger(p.count) && p.count > 0 && p.count <= max ? '' : tr(`Доступно не более ${max} уникальных заданий для выбранных настроек.`, `Up to ${max} unique exercises are available for these settings.`);
+        const max = quantityLimit(type,p,blockId);
+        return Number.isInteger(p.count) && p.count > 0 && p.count <= max ? '' : max
+            ? tr(`Выберите от 1 до ${max} заданий.`, `Choose between 1 and ${max} exercises.`)
+            : tr("Достигнут предел листа. Уменьшите количество заданий в других блоках.", "Worksheet limit reached. Reduce the number of exercises in other blocks.");
     }
     catch {
         return tr("Проверьте тип задания и уровень сложности.", "Check the exercise type and difficulty.");
@@ -291,10 +308,10 @@ function renderBlocks() {
         more.setAttribute('aria-label', tr(`Действия блока ${i + 1}`, `Actions for block ${i + 1}`));
         more.setAttribute('aria-expanded', 'false');
         card.append(append(make('div', 'gen-block-header'), label, btn(expanded === b.id && !matchMedia('(max-width:850px)').matches ? tr("Свернуть ⌃", "Collapse ⌃") : tr("Изменить", "Edit"), 'edit', 'gen-text gen-edit'), more), make('div', 'gen-block-meta', `${levels[b.params.difficulty]} · ${countLabel(b.tasks.length)}`));
-        if (expanded === b.id) {
+        if (expanded === b.id && !matchMedia('(max-width:850px)').matches) {
             card.classList.add('gen-expanded');
-            const f = fields(b.type, b.params, true);
-            f.append(btn(tr("Обновить задания", "Regenerate exercises"), 'regenerate', 'gen-text'));
+            const f = fields(b.type, b.params, true, b.id);
+            f.append(btn(tr("Обновить задания блока", "Regenerate block"), 'regenerate', 'gen-text'));
             card.append(f);
         }
         list.append(card);
@@ -302,6 +319,7 @@ function renderBlocks() {
     if (!doc.blocks.length)
         list.append(make('p', 'gen-empty', tr("Добавьте первый блок заданий, чтобы создать рабочий лист.", "Add your first exercise block to create a worksheet.")));
     document.querySelectorAll('[data-action="variant"]').forEach(b => b.disabled = !doc.blocks.length);
+    document.querySelectorAll('[data-action="add"]').forEach(b => b.disabled = doc.blocks.reduce((n,b)=>n+b.tasks.length,0)>=UI_MAX_DOCUMENT_TASKS || doc.blocks.length>=100);
     if (focus) {
         const cards = [...list.querySelectorAll('[data-block]')];
         const sameCard = cards.find(c => c.dataset.block === focus.blockId);
@@ -309,7 +327,7 @@ function renderBlocks() {
         const control = sameCard && [...sameCard.querySelectorAll('input,select,button')].find(e =>
             !e.disabled && (focus.name ? e.name === focus.name
                 : e.dataset.action === focus.action && e.dataset.delta === focus.delta));
-        const target = control || card?.querySelector('[data-action="edit"]')
+        const target = control || (sameCard&&focus.action==='step' ? sameCard.querySelector('[name=count]') : null) || card?.querySelector('[data-action="edit"]')
             || document.querySelector('[data-action="add"]');
         target?.focus({ preventScroll: true });
         if (control && focus.selection) control.setSelectionRange(...focus.selection);
@@ -325,7 +343,7 @@ function openMenu(card, b) {
     if (was)
         return;
     const m = make('div', 'gen-menu'), i = doc.blocks.indexOf(b);
-    for (const [label, act, disabled] of [[tr("Обновить задания", "Regenerate exercises"), 'regenerate', false], [tr("Дублировать", "Duplicate"), 'duplicate', false], [tr("Переместить выше", "Move up"), 'up', i === 0], [tr("Переместить ниже", "Move down"), 'down', i === doc.blocks.length - 1], [tr("Удалить блок", "Delete block"), 'remove', false]]) {
+    for (const [label, act, disabled] of [[tr("Обновить задания блока", "Regenerate block"), 'regenerate', false], [tr("Дублировать", "Duplicate"), 'duplicate', false], [tr("Переместить выше", "Move up"), 'up', i === 0], [tr("Переместить ниже", "Move down"), 'down', i === doc.blocks.length - 1], [tr("Удалить блок", "Delete block"), 'remove', false]]) {
         const el = btn(label, act, act === 'remove' ? 'gen-danger' : '');
         el.disabled = disabled;
         m.append(el);
@@ -347,6 +365,8 @@ function dialogError(msg) {
 }
 function openBlock(type = 'arithmetic', block = null) {
     dialogState = { kind: 'block', type, blockId: block?.id, params: block ? { ...block.params } : defaults(type) };
+    const max=quantityLimit(type,dialogState.params,block?.id);
+    if(!block&&max)dialogState.params.count=Math.min(max,dialogState.params.count);
     renderBlockDialog();
 }
 function renderBlockDialog() {
@@ -359,12 +379,26 @@ function renderBlockDialog() {
         b.disabled = !!s.blockId;
         fam.append(b);
     }
-    const f = fields(s.type, s.params);
+    const f = fields(s.type, s.params, false, s.blockId);
     f.classList.add('gen-dialog-fields');
-    if (s.blockId && isWord(s.type))
-        f.querySelector('[name=wordType]').disabled = true;
-    body.append(fam, append(make('div'), make('h2', '', families[s.type]), f));
-    dialog(s.blockId ? tr("Редактировать блок", "Edit block") : tr("Добавить блок", "Add block"), tr("Выберите направление и настройте задания.", "Choose a topic and configure the exercises."), body, [btn(tr("Отмена", "Cancel"), 'close'), btn(s.blockId ? tr("Сохранить", "Save") : tr("Добавить блок", "Add block"), 'confirm-block', 'gen-button gen-primary')], tr(`Новый блок · ${countLabel(s.params.count)}`, `New block · ${countLabel(s.params.count)}`));
+    if (s.blockId) {
+        body.classList.remove('gen-dialog-grid');
+        body.append(append(make('div'), make('h2','',titleFor({type:s.type,params:s.params})),f));
+    } else body.append(fam, append(make('div'), make('h2', '', families[s.type]), f));
+    const active=document.activeElement, name=dlg.contains(active)?active.name:null, family=dlg.contains(active)?active.dataset.family:null;
+    dialog(s.blockId ? tr("Редактировать блок", "Edit block") : tr("Добавить блок", "Add block"), s.blockId ? tr("Измените настройки заданий.", "Adjust the exercise settings.") : tr("Выберите направление и настройте задания.", "Choose a topic and configure the exercises."), body, [btn(tr("Отмена", "Cancel"), 'close'), btn(s.blockId ? tr("Сохранить", "Save") : tr("Добавить блок", "Add block"), 'confirm-block', 'gen-button gen-primary')]);
+    updateBlockDialog();
+    if(name) f.querySelector(`[name="${name}"]`)?.focus({preventScroll:true});
+    else if(family) fam.querySelector(`[data-family="${family}"]`)?.focus({preventScroll:true});
+}
+function updateBlockDialog() {
+    const s=dialogState, n=dlg.querySelector('[name=count]');
+    updateStepper(n);
+    const err=issue(s.type,s.params,s.blockId);
+    dlg.querySelector('.gen-dialog-footer span').textContent=err||countLabel(s.params.count);
+    dlg.querySelector('[data-action="confirm-block"]').disabled=!!err;
+    dialogError('');
+
 }
 function profile(v) {
     return v === 'solutions' ? { mode: 'solutions', colorMode: 'color' } : { mode: 'worksheet', colorMode: v === 'monochrome' ? 'monochrome' : 'color' };
@@ -405,6 +439,7 @@ function renderPreview() {
             layoutError = tr("Задания не помещаются на одну страницу А4. Выберите автоматическую компоновку или уменьшите количество заданий.", "The exercises do not fit on one A4 page. Choose automatic layout or reduce the number of exercises.");
     }
     catch {
+        pageSets={}; pages=[]; page=0;
         layoutError = tr("Не удалось разместить задания на листе. Уменьшите объём документа.", "Could not fit the exercises on the worksheet. Reduce the number of exercises.");
 
     }
@@ -417,20 +452,22 @@ function showPage() {
         !doc.blocks.some(block => isWord(block.type) && block.tasks.length > 0);
     slot.replaceChildren(pages.length ? paper(pages[page]) : make('p', 'gen-empty', tr("Предпросмотр появится после добавления заданий.", "The preview will appear after you add exercises.")));
     slot.dataset.zoom = String(zoom);
-    $('zoom-label').textContent = mobileView === 'preview' && zoom === 75 ? tr("По ширине", "Fit width") : `${zoom}%`;
+    $('zoom-label').textContent = matchMedia('(max-width:850px)').matches && zoom === 75 ? tr("По ширине", "Fit width") : `${zoom}%`;
     $('page-number').textContent = pages.length ? tr(`${page + 1} из ${pages.length}`, `${page + 1} of ${pages.length}`) : tr("0 из 0", "0 of 0");
     $('preview-count').textContent = `${countLabel(doc.blocks.reduce((a, b) => a + b.tasks.length, 0))} · ${pageLabel(pages.length)} A4`;
     document.querySelector('[data-action="prev"]').disabled = page === 0;
     document.querySelector('[data-action="next"]').disabled = page >= pages.length - 1;
     document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view())));
-    $('export-title').textContent = pages.length ? `PDF · ${pageLabel(Object.values(pageSets).reduce((n, set) => n + set.length, 0))}` : 'PDF';
+    document.querySelector('[data-action="zoom-in"]').disabled = zoom===150;
+    document.querySelector('[data-action="zoom-out"]').disabled = zoom===25;
+    $('export-title').textContent = tr("Печать и PDF", "Print and PDF");
 }
 function mobile(v) {
     mobileView = v;
     $('workspace').dataset.mobileView = v;
     document.querySelectorAll('.gen-mobile-tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.action === v)));
     showPage();
-    $('workspace').scrollIntoView({ block: 'start' });
+    document.querySelector('.gen-mobile-tabs').scrollIntoView({ block: 'start' });
 }
 function openPrint(pdf) {
     dialogState = { kind: 'print', pdf, sets: {} };
@@ -513,27 +550,39 @@ function change(e) {
         if (dialogState?.kind === 'block' && el.name) {
             const s = dialogState;
             s.params = readParams(dlg.querySelector('.gen-dialog-fields'), s.params);
-            if (el.name === 'wordType') {
-                s.type = el.value;
-                s.params = defaults(s.type);
-            }
-            else
-                normalizeSubtype(s.type, s.params);
-            if (el.name === 'count') {
-                dlg.querySelector('.gen-dialog-footer span').textContent = tr(`Новый блок · ${countLabel(s.params.count)}`, `New block · ${countLabel(s.params.count)}`);
-            }
-            else
+            if (el.name === 'count') updateBlockDialog();
+            else {
+                if (el.name === 'wordType') {
+                    s.type=el.value;
+                    s.params={...defaults(s.type),difficulty:s.params.difficulty,count:s.params.count};
+                }
+                normalizeSubtype(s.type,s.params);
+                const max=quantityLimit(s.type,s.params,s.blockId);
+                if(max&&s.params.count>max)s.params.count=max;
                 renderBlockDialog();
+            }
             return;
         }
     }
     if (card && el.name) {
-        const b = doc.blocks.find(x => x.id === card.dataset.block), p = normalizeSubtype(b.type, readParams(card, b.params)), err = issue(b.type, p);
+        const b = doc.blocks.find(x => x.id === card.dataset.block), p = normalizeSubtype(b.type, readParams(card, b.params));
+        const max=quantityLimit(b.type,p,b.id);
+        const reduced=el.name!=='count'&&max&&p.count>max;
+        if(reduced)p.count=max;
+        const err=issue(b.type,p,b.id);
         if (err) {
-            fail(err);
+            // Restore the last valid number and keep the export consistent with the preview.
+            renderBlocks();
+            errorText=err+' '+tr("Настройки блока сохранены без изменений.", "Block settings are unchanged.");
+            document.getElementById(`quantity-${b.id}-hint`).textContent=err;
+            status();
             return;
         }
-        command('editBlock', { blockId: b.id, params: p });
+        if(command('editBlock', { blockId: b.id, params: p })&&reduced){
+            errorText=tr(`Количество уменьшено до ${max}: больше уникальных заданий с этими настройками недоступно.`, `Quantity reduced to ${max}: no more unique exercises are available with these settings.`);
+            document.getElementById(`quantity-${b.id}-hint`).textContent=tr(`Количество уменьшено до ${max}`, `Quantity reduced to ${max}`);
+            status();
+        }
     }
 }
 function click(e) {
@@ -559,9 +608,12 @@ function click(e) {
     if (act !== 'menu' && !el.closest('.gen-menu'))
         closeMenus();
     switch (act) {
-        case 'settings':
-            document.querySelector('.gen-settings').classList.toggle('expanded');
+        case 'settings': {
+            const open=document.querySelector('.gen-settings').classList.toggle('expanded');
+            el.setAttribute('aria-expanded',String(open));
+            el.textContent=open?tr("Свернуть", "Collapse"):tr("Настроить", "Edit");
             break;
+        }
         case 'constructor':
         case 'preview':
             mobile(act);
@@ -584,7 +636,7 @@ function click(e) {
             openMenu(card, b);
             break;
         case 'regenerate': {
-            const p = card.querySelector('.gen-block-fields') ? normalizeSubtype(b.type, readParams(card, b.params)) : b.params, err = issue(b.type, p);
+            const p = card.querySelector('.gen-block-fields') ? normalizeSubtype(b.type, readParams(card, b.params)) : b.params, err = issue(b.type, p, b.id);
             if (err)
                 fail(err);
             else
@@ -633,14 +685,17 @@ function click(e) {
             dlg.close();
             break;
         case 'family':
+            if(dialogState.type===el.dataset.family||el.dataset.family==='movement'&&isWord(dialogState.type))break;
             dialogState.type = el.dataset.family;
             dialogState.params = defaults(dialogState.type);
+            const max=quantityLimit(dialogState.type,dialogState.params,dialogState.blockId);
+            if(max)dialogState.params.count=Math.min(max,dialogState.params.count);
             renderBlockDialog();
             break;
         case 'confirm-block': {
             const s = dialogState;
             s.params = readParams(dlg.querySelector('.gen-dialog-fields'), s.params);
-            const err = issue(s.type, s.params);
+            const err = issue(s.type, s.params, s.blockId);
             if (err) {
                 dialogError(err);
                 break;
@@ -656,7 +711,7 @@ function click(e) {
         }
         case 'step': {
             const n = el.parentElement.querySelector('input');
-            n.value = Math.min(UI_MAX_BLOCK_TASKS, Math.max(1, Number(n.value) + Number(el.dataset.delta)));
+            n.value = Math.min(Number(n.max), Math.max(1, Number(n.value) + Number(el.dataset.delta)));
             n.dispatchEvent(new Event('change', { bubbles: true }));
             break;
         }
@@ -696,7 +751,13 @@ document.addEventListener('click', e => {
         closeMenus();
 });
 window.addEventListener('afterprint', () => $('print-area').replaceChildren());
-matchMedia('(max-width:850px)').addEventListener('change', renderBlocks);
+matchMedia('(max-width:850px)').addEventListener('change', () => {renderBlocks();showPage();});
+document.addEventListener('keydown', e=>{
+    if(e.key==='Escape'&&!dlg.open){
+        const menu=document.querySelector('.gen-menu');
+        if(menu){const trigger=menu.closest('[data-block]').querySelector('[data-action="menu"]');closeMenus();trigger.focus();}
+    }
+});
 dlg.addEventListener('cancel', e=>{if(exporting)e.preventDefault();});
 await Promise.all([document.fonts.load('400 14px Nunito'),document.fonts.load('600 14px Nunito'),document.fonts.load('700 22px Nunito')]);
 await document.fonts.ready;

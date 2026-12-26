@@ -297,6 +297,18 @@ def main():
         expect(promo).to_have_attribute(
             "data-goatcounter-click", "generator-to-app/zadachenot/ru/word_preview")
         g.set_viewport_size({"width": 390, "height": 820})
+        settings = g.locator('.gen-settings [data-action="settings"]')
+        expect(settings).to_have_attribute('aria-expanded','false')
+        settings.click()
+        expect(settings).to_have_attribute('aria-expanded','true')
+        expect(g.locator('#settings-fields')).to_be_visible()
+        settings.click()
+        expect(g.locator('#settings-fields')).to_be_hidden()
+        g.locator('#block-list [data-action="edit"]').first.click()
+        expect(g.locator('#gen-dialog [data-family]')).to_have_count(0)
+        expect(g.locator('#gen-dialog [name="count"]')).to_be_visible()
+        g.keyboard.press('Escape')
+        expect(g.locator('#gen-dialog')).to_be_hidden()
         g.locator('.gen-mobile-tabs [data-action="preview"]').click()
         expect(promo).to_be_visible()
         assert g.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1")
@@ -324,6 +336,22 @@ def main():
         fmt.focus()
         fmt.select_option('mixed')
         expect(fmt).to_be_focused()
+
+        # Quantity follows the mathematical capacity, with an atomic fallback
+        # when a manually entered value is invalid.
+        g.locator('#block-list [name="operation"]').select_option('multiplication')
+        g.locator('#block-list [name="difficulty"]').select_option('TEST')
+        expect(count).to_have_attribute('max', '6')
+        expect(count).to_have_value('6')
+        expect(g.locator('#block-list [data-delta="1"]')).to_be_disabled()
+        valid = snapshot()
+        count.fill('999')
+        count.dispatch_event('change')
+        expect(count).to_have_value('6')
+        assert snapshot() == valid
+        expect(g.locator('[data-action="pdf"]')).to_be_enabled()
+        g.locator('#block-list [name="operation"]').select_option('addition')
+        g.locator('#block-list [name="difficulty"]').select_option('EASY')
 
         for family in ("comparison", "fractions", "equations"):
             add_family(family)
