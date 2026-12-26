@@ -8,7 +8,7 @@ from cache_versions import update_versions
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tools/css-src"
 OUTPUT = ROOT / "assets/css/site.css"
-MODULES = ("tokens.css", "base.css", "layout.css", "components.css", "pages.css", "legal.css")
+MODULES = ("tokens.css", "base.css", "layout.css", "components.css", "pages.css", "legal.css", "shell.css")
 
 def main():
     parser = argparse.ArgumentParser()

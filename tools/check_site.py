@@ -100,8 +100,13 @@ def verify_navigation(path, page, lang):
     target = {"kk":"/kk/teachers/", "en":"/en/teachers/", "ru":"/teachers/"}[lang]
     label = {"ru": "Педагоги", "kk": "Педагогтер", "en": "Teachers"}[lang]
     source = path.read_text(encoding="utf-8")
-    for region in ("header", "footer"):
-        block = re.search(rf"<{region}\b[^>]*>.*?</{region}>", source, re.S)
+    regions = {
+        "desktop header": r'<nav class="site-nav site-nav--desktop"[^>]*>.*?</nav>',
+        "mobile header": r'<nav class="site-nav site-nav--mobile"[^>]*>.*?</nav>',
+        "footer": r"<footer\b[^>]*>.*?</footer>",
+    }
+    for region, pattern in regions.items():
+        block = re.search(pattern, source, re.S)
         if not block:
             fail(rel, f"missing {region}")
             continue
@@ -163,6 +168,11 @@ def main():
             if tag == "style" or (tag == "script" and
                     attrs.get("type") != "application/ld+json" and
                     not attrs.get("src", "").startswith("/assets/js/support.js?") and
+                    not (re.fullmatch(r"/assets/js/navigation\.js\?v=[0-9a-f]{12}", attrs.get("src", ""))
+                         and "defer" in attrs) and
+                    not (rel.as_posix() in {"index.html", "kk/index.html", "en/index.html"}
+                         and re.fullmatch(r"/assets/js/home\.js\?v=[0-9a-f]{12}", attrs.get("src", ""))
+                         and "defer" in attrs) and
                     attrs.get("src") != ANALYTICS_SRC and
                     not (rel.as_posix() in {"generator/index.html", "en/generator/index.html"} and attrs.get("type") == "module" and
                          attrs.get("src", "").split("?")[0] == "/assets/js/generator/main.js")):
@@ -218,15 +228,15 @@ def main():
                                   a.get("name") == "twitter:image"):
                 verify_ref(path, a.get("content", ""), page_url(path), pages)
             for ref in (a.get("href", ""), a.get("src", "")):
-                m = re.search(r"/?(support\.(?:css|js))\?v=([^&]+)", ref)
+                m = re.search(r"/?(support\.(?:css|js)|navigation\.js)\?v=([^&]+)", ref)
                 if m:
                     versions[m[1]].add(m[2])
-        for resource in ("support.css", "support.js"):
+        for resource in ("support.css", "support.js", "navigation.js"):
             if not any(resource + "?v=" in (a.get("href", "") + a.get("src", ""))
                        for _, a in page.tags):
                 fail(rel, f"missing versioned {resource}")
 
-    for name in ("support.css", "support.js"):
+    for name in ("support.css", "support.js", "navigation.js"):
         if len(versions[name]) != 1:
             fail(name, f"inconsistent versions: {sorted(versions[name])}")
 

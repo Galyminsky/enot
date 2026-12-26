@@ -16,6 +16,7 @@ def main():
     args=parser.parse_args()
     flag=["--write"] if args.write else []
     run("tools/build-css.py",*flag,"--skip-cache")
+    run("tools/sync_navigation.py",*flag)
     run("tools/sync_support.py",*flag,"--skip-cache")
     run("tools/sync_rating.py",*flag)
     run("tools/cache_versions.py",*flag)

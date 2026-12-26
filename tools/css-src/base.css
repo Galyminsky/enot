@@ -52,14 +52,15 @@ a:hover { text-decoration-thickness: .12em; }
 .brand-blue { color: var(--color-primary); }
 .brand-orange { color: var(--color-brand-text); }
 :where(h1,h2,h3) .brand-orange, :where(.brand-lockup__name).brand-orange { color: var(--color-brand-display); }
-.brand-name { display: inline; }
+.brand-name__lead { color: var(--color-accent); }
+.brand-name__end { color: var(--color-primary); }
 .brand-triplet { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .35em; row-gap: .25em; color: var(--color-primary); }
 .brand-triplet > .triplet-item:nth-of-type(2) { color: var(--color-accent-text); }
 .brand-triplet--inverse { color: var(--color-accent-text); }
 .brand-triplet--inverse > .triplet-item:nth-of-type(2) { color: var(--color-primary); }
 /* Separators are pseudo-elements: only actual items participate in nth-of-type. */
 .brand-triplet > .triplet-item + .triplet-item::before { content: '·'; display: inline-block; margin-inline-end: .35em; color: var(--color-primary); }
-@media (forced-colors: active) { .brand-blue,.brand-orange,.brand-triplet,.brand-triplet > .triplet-item { color: CanvasText; } }
+@media (forced-colors: active) { .brand-blue,.brand-orange,.brand-name__lead,.brand-name__end,.brand-triplet,.brand-triplet > .triplet-item { color: CanvasText; } }
 
 /* 08.9: fragment destinations receive focus without entering the Tab sequence. */
 :where(main,section,h2)[tabindex="-1"]:focus-visible { outline:2px solid var(--color-primary); outline-offset:-2px; }

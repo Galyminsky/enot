@@ -120,13 +120,15 @@ def main():
                 expect(top).to_be_hidden()
                 assert page.evaluate("window.scrollY") == 0
                 assert page.evaluate("document.activeElement.matches('.site-header .brand-lockup')")
-                nav = page.locator(".site-nav .nav-link--generator")
+                menu = page.locator(".shell-menu")
+                if width < 1024:
+                    menu.locator("summary").click()
+                nav = page.locator(".site-nav:visible .nav-link--generator")
                 expect(nav).to_have_css("background-color", "rgb(255, 242, 220)" if path == "generator/" else "rgb(232, 242, 255)")
-                assert page.evaluate("""() => {
-                    const b=document.querySelector('.footer-bottom').getBoundingClientRect();
-                    const l=document.querySelector('.footer-bottom__languages').getBoundingClientRect();
-                    return Math.abs(b.right-l.right)<2;
-                }"""), "Footer languages not aligned right"
+                if width < 1024:
+                    page.keyboard.press("Escape")
+                expect(page.locator(".site-footer .footer-social")).to_have_count(3)
+                expect(page.locator(".site-footer .footer-bottom [hreflang]")).to_have_count(0)
                 assert page.evaluate("window.__cspViolations") == []
             page.emulate_media(reduced_motion="no-preference")
         for path in ("", "kk/"):
@@ -140,10 +142,20 @@ def main():
         for prefix in ("", "kk/"):
             page.goto(BASE + prefix + "download/", wait_until="load")
             page.evaluate("document.fonts.ready")
-            expect(page.locator(".site-nav .nav-link")).to_have_count(7)
-            assert page.locator(".site-nav .nav-link").evaluate_all(
-                "(links) => links.every(link => link.getBoundingClientRect().height >= 44)"
+            menu = page.locator(".shell-menu")
+            toggle = menu.locator("summary")
+            expect(page.locator(".site-nav--mobile")).to_be_hidden()
+            toggle.focus()
+            page.keyboard.press("Enter")
+            nav = page.locator(".site-nav--mobile")
+            expect(nav).to_be_visible()
+            expect(nav.locator(".nav-link")).to_have_count(7)
+            assert nav.locator(".nav-link").evaluate_all(
+                "(links) => links.every(link => link.getBoundingClientRect().height >= 48)"
             )
+            page.keyboard.press("Escape")
+            expect(nav).to_be_hidden()
+            expect(toggle).to_be_focused()
             assert page.locator(".v2-download-card").first.bounding_box()["y"] < 800
             assert page.locator(".v2-download-mascot").bounding_box()["width"] <= 145
             page.goto(BASE + prefix + "schetenot/", wait_until="load")
@@ -174,7 +186,7 @@ def main():
                     "data-goatcounter-click", f"google-play/{slug}/{slug}/{lang}/footer_badge")
             page.goto(BASE + prefix, wait_until="load")
             expect(page.locator('main a[href$=".apk"]')).to_have_count(0)
-            expect(page.locator('header a[href="download/"]')).to_have_count(1)
+            expect(page.locator(f'header a[href="/{prefix}download/"]')).to_have_count(2)
             for path, count in (("zadachenot/", 2), ("download/", 1)):
                 page.goto(BASE + prefix + path, wait_until="load")
                 buttons = page.locator('main a[href$="/zadachenot-v1.1/zadachenot-1.1.apk"]')

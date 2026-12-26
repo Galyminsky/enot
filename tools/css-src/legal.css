@@ -260,27 +260,12 @@
 @media (forced-colors:active) { .product-direction,.product-document-card { border:1px solid CanvasText; } }
 
 /* ENOT 09.6 — legal pages and shared 404. */
-.legal-page .site-header--redesign .header-inner,
-.error-page-shell .site-header--redesign .header-inner { grid-template-columns: minmax(0,1fr) auto; }
-.document-switch { display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end; }
-.document-switch .nav-link { background:var(--color-surface-blue); color:var(--color-primary); padding-inline:9px; }
-.document-switch .nav-link[aria-current="page"] { background:var(--color-primary); color:#fff; }
-@media(min-width:48rem) {
- .legal-page .site-header--redesign .header-inner, .error-page-shell .site-header--redesign .header-inner { grid-template-columns:minmax(0,1fr) auto; }
- .legal-page .site-header--redesign .site-nav,.error-page-shell .site-header--redesign .site-nav { grid-column:1/-1; grid-row:2; justify-content:flex-end; }
-}
-@media(min-width:64rem) {
- .legal-page .site-header--redesign .header-inner,.error-page-shell .site-header--redesign .header-inner { grid-template-columns:minmax(0,1fr) auto auto; }
- .legal-page .site-header--redesign .site-nav,.error-page-shell .site-header--redesign .site-nav { grid-column:2;grid-row:1; }
- .document-switch {grid-column:3;grid-row:1;}
-}
 .legal-page .legal-document {max-inline-size:900px;}
 .legal-page .legal-heading {--stack-gap:16px;}
 .legal-page .legal-heading h1 {font-size:clamp(1.75rem,3.5vw,2.625rem);line-height:1.2;}
 .legal-page .legal-toc,.legal-page .legal-related {background:var(--color-surface);border-radius:24px;}
 .legal-page .legal-prose {line-height:1.65;}
 .legal-page .legal-languages a {border-radius:12px;}
-.legal-page .footer-links a,.error-page-shell .footer-links a {overflow-wrap:anywhere;}
 .error-page-shell {min-block-size:100vh;display:flex;flex-direction:column;}
 .error-page-shell main {flex:1;display:grid;align-items:center;}
 .error-page .error-layout {gap:24px;}
@@ -290,4 +275,3 @@
 .error-page .error-number {color:var(--color-primary);}
 .error-page .error-copy {--stack-gap:16px;}
 @media(min-width:64rem){.error-page .error-layout {grid-template-columns:minmax(0,552fr) minmax(0,600fr);gap:48px;}.error-page .error-copy {grid-column:1;grid-row:1;}.error-page .error-visual {grid-column:2;grid-row:1;}}
-@media(forced-colors:active){.document-switch .nav-link[aria-current="page"]{border:2px solid LinkText;}}

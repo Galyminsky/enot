@@ -1,12 +1,4 @@
 /* Stage 19 candidate. Extends existing site.css; no new framework. */
-.v2-header .header-inner{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
-.v2-header .site-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-column:1/-1;grid-row:2;gap:4px;max-width:none;width:100%}
-.v2-header .nav-link{padding:9px 4px;min-height:44px;text-align:center;font-size:clamp(.8rem,3.5vw,.9375rem);overflow-wrap:anywhere}
-.v2-header .v2-language{padding:4px;display:flex;gap:4px;grid-column:2;grid-row:1;border-radius:14px;background:var(--color-surface);border:1px solid var(--color-border);min-height:0}
-.v2-language>span,.v2-language>a{min-width:44px;min-height:44px;display:grid;place-items:center;border-radius:10px;padding:4px 8px;font-weight:700;font-size:1rem;line-height:1;color:var(--color-primary);white-space:nowrap}
-.v2-language>span{background:var(--color-primary);color:white}.v2-language>a:hover{background:var(--color-surface-blue)}
-@media(min-width:48rem){.v2-header .site-nav{grid-template-columns:repeat(6,minmax(0,1fr))}.v2-header .nav-link{font-size:1rem}}
-@media(min-width:75rem){.v2-header .header-inner{grid-template-columns:auto minmax(0,1fr) auto;min-height:96px;gap:18px}.v2-header .site-nav{grid-column:2;grid-row:1;display:flex;justify-content:flex-end;gap:clamp(4px,1vw,18px);width:auto}.v2-header .nav-link{font-size:1.125rem;padding:12px 6px}.v2-header .v2-language{grid-column:3;grid-row:1;padding:4px}.v2-language>span,.v2-language>a{min-width:50px}}
 .v2-status{display:inline-block;background:var(--color-accent);color:#292522;border-radius:8px;padding:6px 12px;font-weight:700;font-size:.875rem;max-width:100%}
 .button.v2-disabled:disabled{background:#f0f2f5;border-color:#f0f2f5;color:#716c68;cursor:not-allowed;box-shadow:none}
 .v2-section{gap:24px}.v2-section-title{gap:12px}.v2-art{position:relative;min-width:0;width:100%;max-width:600px;isolation:isolate;justify-self:center}.v2-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,3vw,30px);align-items:start;width:100%;max-width:600px;margin-inline:auto;padding:clamp(12px,2vw,28px) clamp(18px,4vw,46px)}
@@ -16,27 +8,14 @@
 .v2-download-hero{padding-block:40px}.v2-download-art{background:url('../images/illustrations/wave-home.svg') center/85% auto no-repeat}.v2-download-mascot{width:min(100%,285px);height:auto;margin-inline:auto}.v2-download-card{padding:24px;background:white;border:1px solid var(--color-border);border-radius:24px;min-width:0;gap:16px}.v2-download-identity{display:flex;align-items:flex-start;gap:12px}.v2-download-identity>.stack{gap:6px;min-width:0}.v2-download-logo{width:80px;height:auto;flex:none}.v2-download-actions{display:grid;gap:12px;margin-top:auto}.v2-download-actions>a:not(.button){text-align:center}.v2-download-card code{overflow-wrap:anywhere;word-break:break-all}.v2-download-card .faq-item__answer{display:grid;gap:8px}.v2-warning{background:var(--color-surface-warm);padding:16px 20px;border-radius:16px}.v2-download-card .button{width:100%}
 @media(min-width:48rem){.v2-pair{max-width:550px}.v2-download-hero>.split{grid-template-columns:minmax(0,1fr) minmax(0,420px)}}
 @media(min-width:64rem){.v2-reverse>.stack{grid-column:2;grid-row:1}.v2-reverse>.v2-art{grid-column:1;grid-row:1}.v2-pair{max-width:600px}.v2-pair--hero figure{max-width:250px}.v2-download-hero{padding-block:40px}.v2-download-card .v2-download-identity{min-height:94px}}
-@media(max-width:359px){.v2-download-card{padding:16px}.v2-download-logo{width:58px}.v2-header .v2-language>span,.v2-header .v2-language>a{min-width:36px}.v2-header .nav-link{font-size:.78rem}}
-/* Stage 20: preserve the design's 3×2 mobile navigation and document affordance. */
-.v2-header .site-nav .nav-link[aria-current="page"]{background:var(--color-surface-blue)}
+@media(max-width:359px){.v2-download-card{padding:16px}.v2-download-logo{width:58px}}
 .v2-doc{display:flex;align-items:flex-start;gap:16px;color:var(--color-text);text-decoration:none;min-width:0}
 .v2-doc p{color:var(--color-text-secondary);font-size:1rem;margin-top:8px}
 .v2-doc-icon{flex:none;width:32px;height:32px;object-fit:contain}
 .v2-doc[href]:hover{border-color:var(--color-primary);background:var(--color-surface-blue)}
 .v2-doc[aria-disabled="true"]{color:var(--color-text-secondary)}
-@media(min-width:75rem){.v2-header .site-nav .nav-link{white-space:nowrap}.v2-header .site-nav{gap:clamp(2px,.65vw,12px)}}
 @media(min-width:64rem){#zadachenot.home-product .home-product__copy{grid-column:1;grid-row:1}#zadachenot.home-product .v2-art{grid-column:2;grid-row:1}#speakenot.home-product .home-product__copy{grid-column:2;grid-row:1}#speakenot.home-product .v2-art{grid-column:1;grid-row:1}}
 
-/* ENOT hotfix 2.0.1 — navigation, brand labels, facts and teacher review. */
-/* Shared navigation surface only on mobile and tablet. */
-.v2-header .site-nav{background:var(--color-surface);border:1px solid var(--color-border);border-radius:16px;padding:4px;box-sizing:border-box;min-width:0}
-.v2-header .site-nav .nav-link{min-width:0;border-radius:12px}
-.v2-header .site-nav .nav-link:hover,.v2-header .site-nav .nav-link[aria-current="page"]{background:var(--color-surface-blue)}
-.v2-header .site-nav .brand-name{white-space:nowrap}
-@media(min-width:75rem){.v2-header .site-nav{justify-content:center;gap:clamp(6px,.7vw,12px);background:transparent;border:0;border-radius:0;padding:0}.v2-header .site-nav .nav-link{padding-inline:5px;font-size:clamp(1rem,1.2vw,1.125rem)}}
-@media(max-width:359px){.v2-header .site-nav{padding:3px;gap:2px}.v2-header .site-nav .nav-link{padding-inline:2px}}
-/* White, unboxed footer navigation. */
-.site-footer--redesign .footer-column .brand-name{font-weight:700}
 /* Functional facts stay blue; accent orange is reserved for brand and decor. */
 .home-product__copy .brand-triplet,.product-hero__copy .brand-triplet,.v2-download-card .brand-triplet{color:var(--color-primary)}
 .home-product__copy .brand-triplet>.triplet-item,.product-hero__copy .brand-triplet>.triplet-item,.v2-download-card .brand-triplet>.triplet-item{color:var(--color-primary)}
@@ -44,7 +23,7 @@
 .home-product__copy .brand-triplet>.triplet-item+.triplet-item::before,.product-hero__copy .brand-triplet>.triplet-item+.triplet-item::before,.v2-download-card .brand-triplet>.triplet-item+.triplet-item::before{color:var(--color-primary)}
 .teacher-checked{display:inline-flex;align-items:center;align-self:flex-start;gap:8px;max-width:100%;width:fit-content;background:var(--color-surface-blue);color:var(--color-primary);border:1px solid #c9dff9;border-radius:10px;padding:7px 11px;font-size:.875rem;line-height:1.35;font-weight:700}
 .teacher-checked__icon{flex:none;line-height:1;font-size:1rem;font-weight:700}
-@media(forced-colors:active){.teacher-checked,.v2-header .site-nav{border-color:CanvasText}.teacher-checked,.home-product__copy .brand-triplet>.triplet-item,.product-hero__copy .brand-triplet>.triplet-item,.v2-download-card .brand-triplet>.triplet-item{color:CanvasText}}
+@media(forced-colors:active){.teacher-checked{border-color:CanvasText}.teacher-checked,.home-product__copy .brand-triplet>.triplet-item,.product-hero__copy .brand-triplet>.triplet-item,.v2-download-card .brand-triplet>.triplet-item{color:CanvasText}}
 
 /* Coordinated visual composition; keep decorative clusters outside the screen content. */
 .v2-pair figure{align-content:start}
@@ -54,19 +33,8 @@
 .v2-download-art{padding:20px 36px;max-width:420px}
 .v2-download-art::after{content:'';position:absolute;left:0;bottom:12px;width:clamp(36px,6vw,76px);aspect-ratio:1;background:url('../images/illustrations/decor-sparkles.svg') center/contain no-repeat;pointer-events:none}
 @media(max-width:47.999rem){.v2-art:has(.v2-pair)::after{width:32px}.v2-pair{gap:12px;padding-inline:16px}.v2-pair figure:nth-child(2){margin-block-start:16px}.v2-download-art{padding:16px 32px}}
-@media(forced-colors:active){.v2-screen-frame,.v2-header .v2-language{border:1px solid CanvasText}.v2-language>span{background:Highlight;color:HighlightText}}
+@media(forced-colors:active){.v2-screen-frame{border:1px solid CanvasText}}
 
-/* Generator launch: shared navigation and product artwork. */
-.v2-header .site-nav .nav-link--generator{color:var(--color-primary)}
-.v2-header .site-nav .nav-link{white-space:normal;overflow-wrap:anywhere;min-width:0}
-.v2-header .site-nav .brand-name{white-space:normal;overflow-wrap:anywhere}
-@media(max-width:47.999rem){
-  .v2-header .header-inner{gap:8px;padding-block:8px}
-  .v2-header .site-nav{gap:2px;padding:3px}
-  .v2-header .site-nav .nav-link--generator{grid-column:1/-1}
-}
-@media(min-width:48rem) and (max-width:74.999rem){.v2-header .site-nav{grid-template-columns:repeat(7,minmax(0,1fr))}.v2-header .site-nav .nav-link{padding-inline:2px;font-size:.9375rem}}
-@media(min-width:75rem){.v2-header .site-nav{flex-wrap:wrap}.v2-header .site-nav .nav-link{padding-inline:4px;font-size:clamp(.9375rem,1.15vw,1.125rem)}}
 .home-generator .split{gap:32px;align-items:center}.home-generator .stack{--stack-gap:16px}.home-generator__art{max-width:600px}.home-generator__art .v2-pair{padding:clamp(12px,2vw,28px) clamp(12px,2.5vw,36px);gap:clamp(12px,2vw,24px)}
 .home-generator__art .v2-pair figure{margin:0}.home-generator__art .v2-pair figure:nth-child(2){margin-block-start:clamp(16px,2vw,24px)}
 .home-generator__art .v2-screen-frame{background:rgb(232 242 255 / .8)}.home-generator__art .v2-phone{border-radius:clamp(5px,.6vw,8px)}
