@@ -128,7 +128,7 @@ function command(type, args = {}, after) {
     try {
         const sum = doc.blocks.reduce((n, b) => n + b.tasks.length, 0);
         const source = doc.blocks.find(b => b.id === args.blockId);
-        const additional = type === 'addBlock' ? args.params.count : type === 'duplicateBlock' ? source.tasks.length : type === 'regenerateBlock' && args.params ? args.params.count - source.tasks.length : 0;
+        const additional = type === 'addBlock' ? args.params.count : type === 'duplicateBlock' ? source.tasks.length : ['editBlock', 'regenerateBlock'].includes(type) && args.params ? args.params.count - source.tasks.length : 0;
         if (additional > 0 && sum + additional > UI_MAX_DOCUMENT_TASKS) {
             fail(tr(`Рабочий лист может содержать не более ${UI_MAX_DOCUMENT_TASKS} заданий. Уменьшите количество.`, `A worksheet can contain at most ${UI_MAX_DOCUMENT_TASKS} exercises. Reduce the quantity.`));
             return false;
@@ -533,7 +533,7 @@ function change(e) {
             fail(err);
             return;
         }
-        command('regenerateBlock', { blockId: b.id, params: p });
+        command('editBlock', { blockId: b.id, params: p });
     }
 }
 function click(e) {
@@ -645,7 +645,7 @@ function click(e) {
                 dialogError(err);
                 break;
             }
-            const ok = s.blockId ? command('regenerateBlock', { blockId: s.blockId, params: s.params }) : command('addBlock', { blockType: s.type, params: s.params }, () => {
+            const ok = s.blockId ? command('editBlock', { blockId: s.blockId, params: s.params }) : command('addBlock', { blockType: s.type, params: s.params }, () => {
                 expanded = doc.blocks.at(-1).id;
             });
             if (ok)
