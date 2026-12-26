@@ -2,7 +2,7 @@
 export const PAPER = Object.freeze({ width: 210 * 72 / 25.4, height: 297 * 72 / 25.4, margin: 12 * 72 / 25.4, cell: 5 * 72 / 25.4 });
 export const LOGO = '/assets/images/illustrations/enot-kids-logo.webp';
 const W = PAPER.width, H = PAPER.height, M = PAPER.margin, C = W - 2 * M, G = 18;
-const INK = '#232323', MUTED = '#555a60', RULE = '#777e86', BLUE = '#0755b8';
+const INK = '#232323', MUTED = '#555a60', RULE = '#777e86', BLUE = '#0755b8', ORANGE = '#ff7d00';
 const words = new Set(['movement','geometry','shopping','work']);
 const phrases = Object.freeze([
     'У тебя всё получится!', 'Енот верит в тебя!', 'Решай спокойно и внимательно.',
@@ -69,6 +69,7 @@ function stack(tokens,measure,ops,startX,centerY,mono=false) {
             const w=Math.max(23,measure(token.n,13),measure(token.d,13))+2;
             ops.push(txt(token.n,x+w/2,centerY-4,13,400,INK,'center'),line(x,centerY,x+w,centerY,INK,.8),txt(token.d,x+w/2,centerY+14,13,400,INK,'center'));x+=w;
         } else if(token.kind==='fraction-blank') {
+            // Leave a full writing cell above and below the fraction bar.
             ops.push(line(x,centerY,x+45,centerY,INK,.85));x+=45;
         } else if(token.kind==='blank') {
             ops.push(line(x,centerY+9,x+token.width,centerY+9));x+=token.width;
@@ -133,32 +134,45 @@ function taskLayout(task,block,width,measure,solutions,mono,columns=1,locale="ru
     const mark=(y=14)=>ops.push(txt(number,0,y,10,400,MUTED));
     if(solutions) {
         mark(13);
-        let h=0;
+        let h=0, completedStatement;
         if(type==='arithmetic'||type==='comparison') {
-            const statement=task.statement.replace('□',task.answer).replace('?',task.answer);
-            h+=textRows(ops,statement,start,0,width-start,measure,13,600);
+            completedStatement=task.statement.replace('□',task.answer).replace('?',task.answer);
+            h+=textRows(ops,completedStatement,start,0,width-start,measure,13,600);
         } else if(words.has(type)) h+=textRows(ops,task.statement,start,h,width-start,measure,12);
         else if(type==='fractions') {
             // Render mathematical fractions in both the exercise and the answer, not slash strings.
             const raw=task.statement.match(/\d+\/\d+/g)||[];
             if(raw.length) h+=fractionSolutionRows(ops,task.statement.replace('□',task.answer).replace('?',task.answer),start,h,width-start,measure,mono);
-            else h+=textRows(ops,tr(locale,'Определи дробь.','Identify the fraction.'),start,h,width-start,measure,12);
+            else {
+                // The diagram is the actual question, including on the answer sheet.
+                h+=textRows(ops,tr(locale,'Запиши дробь.','Write the fraction.'),start,h,width-start,measure,12);
+                stack([{kind:'diagram',total:m.totalParts,shaded:m.shadedParts}],measure,ops,start,h+14,mono);
+                h+=28;
+            }
         } else h+=textRows(ops,task.statement,start,h,width-start,measure,13);
+        const rows=value=>type==='fractions'&&/\d+\/\d+/.test(value)
+            ?fractionSolutionRows(ops,value,start,h+3,width-start,measure,mono)
+            :textRows(ops,value,start,h+3,width-start,measure,12);
         for(const step of task.steps||[]) {
-            const s=typeof step==='string'?step:[step.expression,step.explanation].filter(Boolean).join(' · ');
-            if(s)h+=(type==='fractions'&&/\d+\/\d+/.test(s)?fractionSolutionRows(ops,s,start,h+3,width-start,measure,mono):textRows(ops,s,start,h+3,width-start,measure,12))+3;
+            // Word-problem explanations already contain the calculation.
+            const expression=typeof step==='string'?step:step.expression;
+            const explanation=typeof step==='string'?'':step.explanation;
+            if(expression&&expression!==completedStatement&&!words.has(type)) h+=rows(expression)+3;
+            if(explanation) h+=rows(explanation)+3;
+            else if(expression&&words.has(type)) h+=rows(expression)+3;
         }
-        h+=(type==='fractions'&&/\d+\/\d+/.test(task.answer)?fractionSolutionRows(ops,tr(locale,'Ответ: ','Answer: ')+task.answer,start,h+3,width-start,measure,mono):textRows(ops,tr(locale,'Ответ: ','Answer: ')+task.answer,start,h+3,width-start,measure,12,600))+3;
-        return {ops,h:h+3};
+        const answer=tr(locale,'Ответ: ','Answer: ')+task.answer;
+        h+=(type==='fractions'&&/\d+\/\d+/.test(task.answer)?fractionSolutionRows(ops,answer,start,h+5,width-start,measure,mono):textRows(ops,answer,start,h+5,width-start,measure,12,700,mono?INK:BLUE))+5;
+        return {ops,h:h+5};
     }
     if(type==='arithmetic'||type==='comparison') {
         const tokens=numericTokens(task.statement,m?.answer>=1000?50:38);
-        mark(14);const used=stack(tokens,measure,ops,start,10);
-        return {ops,h:22,fits:start+used<=width+.01};
+        mark(16);const used=stack(tokens,measure,ops,start,12);
+        return {ops,h:26,fits:start+used<=width+.01};
     }
     if(type==='fractions') {
-        mark(23);const used=stack(fractionTokens(m,block.params.type==='mixed',locale),measure,ops,start,18,mono);
-        return {ops,h:39,fits:start+used<=width+.01};
+        mark(25);const used=stack(fractionTokens(m,block.params.type==='mixed',locale),measure,ops,start,20,mono);
+        return {ops,h:44,fits:start+used<=width+.01};
     }
     if(type==='equations') {
         mark(14);let h=textRows(ops,task.statement,start,0,width-start,measure,14)+7;
@@ -166,9 +180,12 @@ function taskLayout(task,block,width,measure,solutions,mono,columns=1,locale="ru
         return {ops,h:h+5};
     }
     // Word problems reserve writing space directly beneath their statement.
-    let h=textRows(ops,number+'  '+task.statement,0,0,width,measure,12)+7;
+    mark(13);
+    let h=textRows(ops,task.statement,start,0,width-start,measure,12)+9;
     h+=grid(ops,0,h,width,(columns===2?12:8)+(block.params.difficulty==='HARD'?2:0),mono);
-    h+=7;ops.push(txt(tr(locale,'Ответ:','Answer:'),0,h+10,10,400,MUTED),line(36,h+13,width,h+13));
+    h+=7;
+    const answerLabel=tr(locale,'Ответ:','Answer:');
+    ops.push(txt(answerLabel,0,h+10,11,600,MUTED),line(measure(answerLabel,11,600)+10,h+13,width,h+13));
     return {ops,h:h+18};
 }
 function columnsFor(tasks,b,measure,solutions,mono,locale) {
@@ -181,13 +198,14 @@ function columnsFor(tasks,b,measure,solutions,mono,locale) {
     throw Error('TASK_TOO_WIDE');
 }
 // A4 print master: Figma 1220:5877 / 1220:5897. All offsets in PDF points.
-function header(doc,options,measure,solutions,mono,locale) {
+function header(doc,options,measure,mode,mono,locale) {
+    const solutions=mode!=='worksheet';
     const ops=[],accent=mono?'#555555':BLUE,title=doc.metadata.title||tr(locale,'Математические задания','Math exercises');
     const titleRows=wrap(title,C-162,measure,26,800);
     titleRows.forEach((row,i)=>ops.push(txt(row,M,M+26+i*35,26,800,mono?INK:'#292522')));
     ops.push({kind:'logo',x:W-M-150,y:M,w:150,h:49,mono});
     const categoryTop=M+Math.max(43,titleRows.length*35+8);
-    ops.push(txt(tr(locale,'МАТЕМАТИКА  /  ','MATHEMATICS  /  ')+(solutions?tr(locale,'ОТВЕТЫ И РЕШЕНИЯ','ANSWERS AND SOLUTIONS'):tr(locale,'РАБОЧИЙ ЛИСТ','WORKSHEET')),M,categoryTop+9,9,700,accent));
+    ops.push(txt(tr(locale,'МАТЕМАТИКА  /  ','MATHEMATICS  /  ')+(mode==='answers'?tr(locale,'ОТВЕТЫ','ANSWERS'):solutions?tr(locale,'ОТВЕТЫ И РЕШЕНИЯ','ANSWERS AND SOLUTIONS'):tr(locale,'РАБОЧИЙ ЛИСТ','WORKSHEET')),M,categoryTop+9,9,700,accent));
     let y=Math.max(M+49,categoryTop+12);
     if(!solutions) {
         const fields=[...(options.name?[[tr(locale,'Имя','Name'),288.28]]:[]),...(options.class?[[tr(locale,'Класс','Grade'),76]]:[]),...(options.date?[[tr(locale,'Дата','Date'),143]]:[])];
@@ -203,18 +221,23 @@ function header(doc,options,measure,solutions,mono,locale) {
             y+=35;
         }
     }
-    return {ops,y:y+24};
+    // Thin brand-color rule separates the sheet identity from the exercises.
+    // No colored page backgrounds, so the color edition remains economical to print.
+    const ruleY=y+12;
+    ops.push(line(M,ruleY,M+33,ruleY,mono?'#555555':ORANGE,2),
+        line(M+33,ruleY,W-M,ruleY,mono?'#777777':BLUE,.7));
+    return {ops,y:ruleY+16};
 }
 function headingOps(label,index,continued,measure,mono,example,locale) {
-    const ops=[txt(String(index+1).padStart(2,'0'),0,13,11,700,mono?MUTED:BLUE)];
-    let h=textRows(ops,label+(continued?tr(locale,' (продолжение)',' (continued)'):''),29,0,C-29,measure,15,700)+6;
+    const ops=[txt(String(index+1).padStart(2,'0'),0,15,11,700,mono?MUTED:BLUE)];
+    let h=textRows(ops,label+(continued?tr(locale,' (продолжение)',' (continued)'):''),29,0,C-29,measure,15,700,mono?INK:BLUE)+8;
     if(example&&!continued)h+=textRows(ops,tr(locale,'Пример решения: ','Worked example: ')+example,0,h,C,measure,11,400,MUTED)+5;
     return {ops,h};
 }
 export function buildPrintPages(doc,projection,options,heading,exampleFor) {
     if(!doc.blocks.length)return [];
     const locale=projection.profile.locale, measure=measureContext(),solutions=projection.profile.mode!=='worksheet',mono=projection.profile.colorMode==='monochrome';
-    const head=header(doc,options,measure,solutions,mono,locale),bottom=H-M-17.5-18;
+    const head=header(doc,options,measure,projection.profile.mode,mono,locale),bottom=H-M-17.5-18;
     if(head.y>=bottom)throw Error('TITLE_TOO_TALL');
     const pages=[];let page,y,blockCount;
     const next=()=>{page={ops:[...head.ops],taskNumbers:[],blocks:[],mono,solutions,locale};pages.push(page);y=head.y;blockCount=0;};next();
@@ -223,9 +246,8 @@ export function buildPrintPages(doc,projection,options,heading,exampleFor) {
         const wordWorksheet=words.has(b.type)&&!solutions;
         const regular=wordWorksheet?null:columnsFor(projected,b,measure,solutions,mono,locale);
         const half=(C-G)/2;
-        const short=t=>wrap(t.number+'  '+t.statement,half,measure,12).length<=5;
+        const short=t=>wrap(t.statement,half-Math.max(20,measure(t.number+'.',10)+2)-6,measure,12).length<=5;
         let j=0,started=false,needsHeading=true;
-        if(blockCount>=3&&y-head.y>(bottom-head.y)*.70)next();
         while(j<projected.length) {
             // Pair consecutive short word problems only; single, long and odd
             // final tasks use the full width. Do not split a row across pages.
@@ -234,7 +256,7 @@ export function buildPrintPages(doc,projection,options,heading,exampleFor) {
             const row=wordWorksheet?projected.slice(j,j+columns).map(t=>taskLayout(t,b,width,measure,solutions,mono,columns,locale)):regular.layouts.slice(j,j+columns);
             const height=Math.max(...row.map(r=>r.h));
             let h=needsHeading?headingOps(heading(b),i,started,measure,mono,options.example&&!solutions?exampleFor(b):null,locale):null;
-            let gap=needsHeading&&blockCount?14:0;
+            let gap=needsHeading&&blockCount?16:0;
             if(y+gap+(h?.h||0)+height>bottom) {
                 if(!page.taskNumbers.length)throw Error('TASK_TOO_TALL');
                 next();needsHeading=true;gap=0;h=headingOps(heading(b),i,started,measure,mono,options.example&&!solutions?exampleFor(b):null,locale);
@@ -243,7 +265,7 @@ export function buildPrintPages(doc,projection,options,heading,exampleFor) {
             if(needsHeading){y+=gap;page.ops.push(...translate(h.ops,M,y));y+=h.h;page.blocks.push(b.id);blockCount++;needsHeading=false;}
             row.forEach((r,k)=>page.ops.push(...translate(r.ops,M+k*(width+G),y)));
             page.taskNumbers.push(...projected.slice(j,j+row.length).map(t=>t.number));
-            y+=height+(b.type==='fractions'?5:3);j+=row.length;started=true;
+            y+=height+(b.type==='fractions'?5:4);j+=row.length;started=true;
         }
     }
     const phrase=encouragement(doc.id,locale);
