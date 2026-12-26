@@ -93,3 +93,14 @@ test('unchanged stored snapshots are not parsed/validated again and corrupt exte
   assert.equal(store.save(changed).error.code, 'DRAFT_UNREADABLE');
   assert.equal(s.data.get(key), corrupted); assert.equal(store.load(doc.id).raw, corrupted);
 });
+
+test('stale tab cannot overwrite a newer draft even with a higher local revision', () => {
+  const { doc, env } = fixture(), s = memory();
+  const first = createDraftStore({ storage: s }), second = createDraftStore({ storage: s });
+  assert.equal(first.save(doc, { expectedRevision: null }).ok, true);
+  const a = command(doc, 'updateMetadata', { title: 'First tab' }, env);
+  const b = command(command(doc, 'updateMetadata', { title: 'Second tab' }, env), 'updateMetadata', { title: 'Stale edit' }, env);
+  assert.equal(first.save(a, { expectedRevision: doc.revision }).ok, true);
+  assert.equal(second.save(b, { expectedRevision: doc.revision }).error.code, 'DRAFT_CONFLICT');
+  assert.deepEqual(first.load(doc.id).document, a);
+});

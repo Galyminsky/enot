@@ -54,15 +54,29 @@ const store = createDraftStore(), key = lang === 'en' ? 'enot.generator.active.e
 const initialOptions = () => ({ name: true, class: true, date: true, example: false, layout: 'auto' });
 let doc, expanded, page = 0, zoom = 75, mobileView = 'constructor', failed = false, errorText = '', storageError = '', layoutError = '', pages = [], pageSets = {}, options = initialOptions(), dialogState;
 let exporting = false;
+let savedRevision = null, activeRecord = null;
 const identity = () => ({ documentId: doc.id, expectedRevision: doc.revision });
 function persist() {
-    const r = store.save(doc);
+    // Do not overwrite a newer active worksheet or settings from another tab.
+    try {
+        if (localStorage.getItem(key) !== activeRecord) {
+            storageError = tr("Черновик изменён в другой вкладке. Изменения здесь не сохранены.", "The draft changed in another tab. Changes here have not been saved.");
+            return;
+        }
+    } catch {
+        storageError = tr("Хранилище черновиков недоступно.", "Draft storage is unavailable.");
+        return;
+    }
+    const r = store.save(doc, { expectedRevision: savedRevision });
     if (!r.ok) {
         storageError = tr("Черновик не сохранён. ", "Draft not saved. ") + (r.error.code === 'STORAGE_QUOTA' ? tr("Хранилище заполнено.", "Storage is full.") : tr("Хранилище недоступно или черновик изменён в другой вкладке.", "Storage is unavailable or the draft was edited in another tab."));
         return;
     }
     try {
-        localStorage.setItem(key, JSON.stringify({ id: doc.id, options }));
+        savedRevision = r.revision;
+        const nextRecord = JSON.stringify({ id: doc.id, options });
+        localStorage.setItem(key, nextRecord);
+        activeRecord = nextRecord;
         storageError = '';
     }
     catch {
@@ -71,11 +85,13 @@ function persist() {
 }
 function start() {
     try {
-        const a = JSON.parse(localStorage.getItem(key) || 'null');
+        activeRecord = localStorage.getItem(key);
+        const a = JSON.parse(activeRecord || 'null');
         if (a) {
             const r = store.load(a.id);
             if (r.ok && r.document && r.document.settings.locale === lang) {
                 doc = r.document;
+                savedRevision = doc.revision;
                 options = { ...options, ...a.options };
             }
             else
@@ -117,7 +133,9 @@ function command(type, args = {}, after) {
             fail(tr(`Рабочий лист может содержать не более ${UI_MAX_DOCUMENT_TASKS} заданий. Уменьшите количество.`, `A worksheet can contain at most ${UI_MAX_DOCUMENT_TASKS} exercises. Reduce the quantity.`));
             return false;
         }
+        const previousId = doc.id;
         doc = applyCommand(doc, { type, ...identity(), ...args });
+        if (doc.id !== previousId) savedRevision = null;
         if (!['updateSettings', 'updateMetadata', 'moveBlock'].includes(type)) {
             failed = false;
             errorText = '';
@@ -601,6 +619,7 @@ function click(e) {
             break;
         case 'confirm-new':
             doc = createDocument({ title: tr("Математические задания", "Math exercises"), settings: {locale:lang} });
+            savedRevision = null;
             options = initialOptions();
             expanded = null;
             failed = false;
