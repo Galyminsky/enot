@@ -18,7 +18,7 @@ def pages():
 
 def overlaps_footer(control):
     return control.evaluate("""(el) => {
-        const footer = document.querySelector('.footer-navigation');
+        const footer = document.querySelector('.footer-inner');
         if (!footer || getComputedStyle(el).position !== 'fixed') return false;
         const a = el.getBoundingClientRect(), b = footer.getBoundingClientRect();
         return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -159,13 +159,18 @@ def main():
                 if width < 1024:
                     page.keyboard.press("Escape")
                 expect(page.locator(".site-footer .footer-social")).to_have_count(3)
+                assert page.locator(".footer-channels").evaluate("""el => {
+                    const links = [...el.querySelectorAll('a')];
+                    return links.length === 4 && links[0].matches('.footer-store__badge')
+                        && links.every(a => Math.abs(a.getBoundingClientRect().top - links[0].getBoundingClientRect().top) < 2);
+                }""")
                 expect(page.locator(".site-footer .footer-bottom [hreflang]")).to_have_count(0)
                 assert page.evaluate("window.__cspViolations") == []
             page.emulate_media(reduced_motion="no-preference")
         for path in ("", "kk/"):
             page.goto(BASE + path, wait_until="load")
             expect(page.locator(".home-generator__badge")).to_have_count(2)
-            expect(page.locator(".home-generator")).to_have_css("background-color", "rgb(247, 249, 252)")
+            expect(page.locator(".home-generator")).to_have_css("background-color", "rgb(232, 242, 255)")
 
         # Count actual hero tab changes, not initialization or repeat selection.
         for prefix, lang in (("", "ru"), ("kk/", "kk"), ("en/", "en")):
