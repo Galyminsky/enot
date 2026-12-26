@@ -39,3 +39,44 @@
 @media (min-width:1024px){.product-page .product-hero>.container{grid-template-columns:minmax(0,1fr) minmax(0,1.06fr)}.product-page .product-hero .product-hero__screens,.product-page .product-hero .v2-hero-art{min-width:0;width:100%}.product-page .product-direction-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:767px){.product-page .product-hero__copy{--stack-gap:12px}.product-page .product-hero__copy h1{gap:10px}.product-page .product-hero .button-row>a{flex:1 1 100%;justify-content:center}.product-page .product-feature-section .grid-4,.product-page .product-feature-section .grid-3,.product-page .product-direction-grid{grid-template-columns:1fr}.product-page .product-related .product-document-card>img{width:48px;height:48px}}
 @media (forced-colors:active){.product-page .product-feature-section .v2-feature-card,.product-page .product-direction-grid .product-direction{border:1px solid CanvasText}}
+
+/* 06.2: the two illustrated product pages share the teacher-page color rhythm.
+   Keep the accepted SchetEnot layout unchanged. */
+.product-page--paired h2{color:var(--color-primary)}
+.product-page--paired .product-feature-section{background:var(--color-surface-warm)}
+.product-page--paired .product-feature-section .v2-feature-card:nth-child(2){background:var(--color-background)}
+.product-page--paired .product-feature-section .v2-feature-card p:last-child{color:var(--color-text)}
+.product-page--paired .product-feature-section .v2-feature-card{border:1px solid var(--color-border)}
+.product-page--paired .product-faq{background:var(--color-background)}
+.product-page--paired .product-faq .faq-width{margin-inline:0}
+.product-page--paired .generator-context{background:var(--color-surface-blue)}
+.product-page--paired .product-related .product-document-card:first-child{background:var(--color-surface-blue)}
+.product-page--paired .product-related .product-document-card:nth-child(2){background:var(--color-surface-warm)}
+.product-page--paired .product-document-card__description{color:var(--color-text)}
+/* Stars share the heading row, with space reserved at every width. */
+.product-page--paired .v2-section-title h2{display:block;position:relative;inline-size:fit-content;max-inline-size:100%;padding-inline-end:clamp(44px,6vw,80px)}
+.product-page--paired .v2-section-title h2::after{position:absolute;inset-inline-end:0;inset-block-start:0;inline-size:clamp(32px,5vw,64px);aspect-ratio:1}
+.product-page--paired .product-method-section>.split>.stack>h2{position:relative;inline-size:fit-content;max-inline-size:100%;padding-inline-end:clamp(44px,6vw,80px)}
+.product-page--paired .product-method-section>.split>.stack>h2::after{content:"";position:absolute;inset-inline-end:0;inset-block-start:0;inline-size:clamp(32px,5vw,64px);aspect-ratio:1;background:url("../images/illustrations/decor-sparkles.svg") center/contain no-repeat;pointer-events:none}
+/* Original illustrations and screen assets; only the presentation changes. */
+.product-page--paired .v2-art:has(.v2-pair){background-size:100% auto}
+.product-page--language .v2-art:has(.v2-pair){background-image:url("../images/illustrations/wave-language.svg")}
+.product-page--paired .v2-hero-art .v2-pair{gap:clamp(16px,3vw,32px);padding:clamp(16px,3vw,36px) clamp(18px,4vw,48px)}
+.product-page--paired .v2-hero-art .v2-screen-frame{background:var(--color-background);box-shadow:var(--shadow-surface)}
+.product-page--paired .v2-hero-art .v2-phone{box-shadow:var(--shadow-control)}
+.product-page--paired .v2-hero-art .v2-sparkles{width:clamp(40px,6vw,84px)}
+.product-page--paired .product-method-section .difficulty-list{grid-auto-rows:auto}
+.product-page--paired .product-method-section .difficulty-card{align-items:flex-start}
+.product-page--paired .product-method-section .difficulty-card__marker{flex:0 0 max(52px,2em);font-size:clamp(1.125rem,2vw,1.5rem);line-height:1.35;text-align:start;overflow-wrap:anywhere}
+.product-page--paired .product-method-section .difficulty-card:nth-child(3){background:#e5f4eb}
+.product-page--paired .product-method-section .difficulty-card:nth-child(4){background:#fbe8ed}
+.product-page--paired .v2-bullets{max-inline-size:60ch;gap:var(--space-12)}
+.product-page--paired .product-install__visual .product-install__sparkles{width:clamp(40px,6vw,76px)}
+@media(min-width:48rem){
+  .product-page--paired .v2-hero-art .v2-pair figure:first-child{transform:rotate(-4deg)}
+  .product-page--paired .v2-hero-art .v2-pair figure:nth-child(2){transform:rotate(4deg);margin-block-start:32px}
+}
+@media(max-width:47.999rem){
+  .product-page--paired .v2-hero-art .v2-pair{padding:12px 16px;gap:12px}
+  .product-page--paired .v2-hero-art .v2-pair figure:nth-child(2){margin-block-start:16px}
+}
