@@ -102,3 +102,31 @@
   }
   .generator-page .enot-support-fab > span { display:inline; }
 }
+
+/* Quantity limits, static information and compact controls. */
+.gen-field .gen-static-value{min-height:44px;display:flex;align-items:center;color:var(--color-text);font-size:15px;font-weight:600}
+.gen-field .gen-quantity-hint,.gen-range{font-size:12px;line-height:1.4;color:var(--color-text-secondary);font-weight:400}
+.gen-main .gen-range,.gen-dialog .gen-range{margin:0}
+.gen-stepper:focus-within{outline:2px solid var(--color-primary);outline-offset:2px}
+.gen-stepper button:disabled{opacity:.4;cursor:not-allowed}
+.gen-stepper:has(input[aria-invalid=true]){border-color:#b42318}
+.gen-dialog-header .gen-icon{min-height:44px;width:44px}
+.gen-dialog-body:not(.gen-dialog-grid) h2{font-size:18px;margin-bottom:12px}
+.gen-preview-heading{flex-wrap:wrap}
+.gen-preview-heading span{white-space:normal}
+.gen-card:after{right:12px;top:-24px;width:32px;height:32px}
+.gen-mobile-tabs{scroll-margin-top:104px}
+#gen-export{scroll-margin-top:104px}
+@media(max-width:850px){
+  .gen-settings .gen-heading{align-items:center}
+  .gen-settings .gen-heading .gen-text{min-height:44px;padding-inline:6px}
+  .gen-field .gen-static-value{min-height:48px}
+  .gen-dialog-footer>span{min-width:0;overflow-wrap:anywhere}
+  .gen-quantity-hint{overflow-wrap:anywhere}
+  .gen-management .gen-button{font-size:14px;padding-inline:8px}
+  .gen-view-tabs button{min-width:0}
+  .gen-page-tools .gen-icon{width:40px;height:44px;min-height:44px}
+  .gen-page-tools{gap:4px}
+  .gen-page-tools .gen-text{min-height:44px}
+  .gen-card:after{right:8px;top:-20px;width:28px;height:28px}
+}
