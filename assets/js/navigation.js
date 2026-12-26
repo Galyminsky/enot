@@ -24,7 +24,7 @@
     for (const disclosure of header.querySelectorAll(".shell-disclosure[open]")) disclosure.open = false;
   });
 
-  const footerGrid = document.querySelector(".footer-navigation");
+  const footerGrid = document.querySelector(".footer-inner");
   if (footerGrid) {
     const keepFooterClear = () => {
       const content = footerGrid.getBoundingClientRect();

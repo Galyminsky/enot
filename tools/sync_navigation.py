@@ -237,7 +237,7 @@ def render_footer(language, slug, event_page, store):
     )
     social_links = (
         ("vk", copy["vk"], "https://vk.ru/enot_apps"),
-        ("facebook", "Facebook", "https://www.facebook.com/profile.php?id=61572573848394"),
+        ("facebook-mono", "Facebook", "https://www.facebook.com/profile.php?id=61572573848394"),
         ("telegram", "Telegram", "https://t.me/Yuriy_Galyaminsky"),
     )
     socials = "\n".join(
@@ -253,10 +253,10 @@ def render_footer(language, slug, event_page, store):
         <img class="footer-logo" src="/assets/images/illustrations/enot-kids-logo-footer.webp" width="768" height="262" alt="enot.kids" loading="lazy" decoding="async">
         <p class="footer-series__description">{copy["description"]}</p>
         <div class="footer-channels">
+          {store}
           <div class="footer-socials">
 {socials}
           </div>
-          {store}
         </div>
       </div>
 {columns}

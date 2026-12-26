@@ -42,7 +42,12 @@ def main():
                 page.goto(BASE+rel)
                 page.evaluate("document.fonts.ready")
                 page.evaluate("""() => { for(const d of document.querySelectorAll('details'))d.open=true; window.scrollTo(0,document.documentElement.scrollHeight); }""")
-                page.locator(".enot-support-fab").click()
+                # The fixed control yields to the footer when their bounds overlap.
+                # Exercise the same dialog using the visible footer entry in that state.
+                page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+                fab = page.locator(".enot-support-fab")
+                entry = fab if fab.is_visible() else page.locator(".site-footer a[data-enot-support-open]")
+                entry.click()
                 page.keyboard.press("Tab")
                 page.evaluate("document.body.getBoundingClientRect()")
                 page.keyboard.press("Escape")

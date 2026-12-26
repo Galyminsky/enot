@@ -5,6 +5,13 @@
 .product-page .product-hero__identity{display:flex;gap:12px;align-items:center;font-size:clamp(1.2rem,2vw,1.65rem);font-weight:800;letter-spacing:0;line-height:1.2}
 .product-page .product-hero__identity .product-hero__logo{width:clamp(56px,6vw,78px);height:auto;flex:none}
 .product-page .product-hero__headline{display:block}
+/* Fit the existing sparkles entirely within the logo row, never the heading. */
+.product-page .product-hero__copy:has(>.product-hero__sparkles) .product-hero__identity{min-block-size:56px;padding-inline-end:56px}
+.product-page .product-hero__copy>.product-hero__sparkles{width:clamp(36px,5vw,52px);height:auto;inset-inline-end:0;inset-block-start:0;inset-inline-start:auto;max-block-size:52px}
+.product-page .product-hero .enot-rating--details{padding-block:var(--space-12);border-block:1px solid var(--color-border);text-decoration:none}
+.product-page .product-hero .enot-rating--details:hover,.product-page .product-hero .enot-rating--details:focus-visible{text-decoration:none}
+.product-page .product-hero .enot-rating--details:hover .enot-rating__value{color:var(--color-primary)}
+.product-page .product-hero .enot-rating__metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-8)}
 .product-page .product-hero__copy>p.text-secondary{max-width:53ch;font-size:clamp(1rem,1.5vw,1.125rem);line-height:1.55}
 .product-page .product-hero__facts{--stack-gap:8px}
 .product-page .product-hero .button-row{gap:12px;width:100%}

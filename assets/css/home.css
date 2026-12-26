@@ -7,9 +7,34 @@
 }
 .landing-grid > * { min-inline-size: 0; }
 .landing-heading { margin-block-end: var(--section-gap); }
+/* The teacher page establishes the alternating full-width color rhythm. */
+.landing h2 { color: var(--color-primary); }
+.landing .home-principles { background: var(--color-surface-warm); }
+.landing .home-principles .principle-card:nth-child(2) { background: var(--color-background); }
+.landing .home-principles .principle-card:nth-child(3) { background: #e5f4eb; }
+.landing .home-generator { background: var(--color-surface-blue); }
+.landing .home-generator__badge:not(.home-generator__badge--warm) { background: var(--color-background); }
+/* Reserve a dedicated margin for decorative stars, even on narrow screens. */
+.landing :is(#catalog-title,#worksheet-generator-title,#home-teacher-title,#story-title) {
+  position: relative;
+  max-inline-size: 100%;
+  inline-size: fit-content;
+  padding-inline-end: clamp(42px,6vw,76px);
+}
+.landing :is(#catalog-title,#worksheet-generator-title,#home-teacher-title,#story-title)::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: 0;
+  inline-size: clamp(32px,5vw,64px);
+  aspect-ratio: 1;
+  background: url("../images/illustrations/decor-sparkles.svg") center / contain no-repeat;
+  pointer-events: none;
+}
+.landing #support { background: var(--color-surface-blue); }
 .landing :is(#applications, #worksheet-generator) { scroll-margin-block-start: var(--space-16); }
 
-.landing-hero { padding-block: var(--hero-space) var(--space-24); }
+.landing-hero { padding-block: var(--hero-space) var(--section-space); }
 .landing-hero__layout { grid-template-rows: auto auto auto; row-gap: var(--space-20); }
 .landing-hero__heading { z-index: 2; grid-column: 1/-1; grid-row: 1; display: grid; align-content: end; gap: var(--space-20); }
 .landing-hero h1 { text-wrap: balance; }
@@ -96,6 +121,9 @@
   background: var(--color-background);
   box-shadow: var(--shadow-surface);
 }
+.landing-card:nth-child(1) { background: var(--color-surface-blue); }
+.landing-card:nth-child(2) { background: var(--color-surface-warm); }
+.landing-card:nth-child(3) { background: #e5f4eb; }
 .landing-card__identity { display: flex; align-items: center; gap: var(--space-12); }
 .landing-card__identity img { inline-size: 3.5rem; flex: none; }
 .landing-card h3 { font-size: var(--title-compact-size); }
@@ -143,15 +171,16 @@
   grid-template-columns: repeat(2,minmax(0,1fr));
   align-items: center;
   gap: var(--space-12);
-  padding: var(--space-16);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-warm);
+  padding: clamp(12px, 3vw, 36px);
+  background: url("../images/illustrations/wave-product.svg") center / 100% 100% no-repeat;
 }
 .landing-worksheet__art img { inline-size: 100%; border-radius: .375rem; box-shadow: var(--shadow-surface); }
 .landing-teacher__photo { inline-size: min(100%, 28rem); justify-self: center; border-radius: var(--radius-lg); }
 .landing-teacher__identity { display: grid; gap: var(--space-4); }
 .landing-teacher__identity p { color: var(--color-text-secondary); }
-.landing .enot-reviews { background: var(--color-surface); }
+.landing .enot-reviews { background: var(--color-surface-warm); }
+.landing .enot-review:nth-child(2) { background: var(--color-background); }
+.landing .enot-review:nth-child(3) { background: #e5f4eb; }
 .landing-review-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-12); }
 .landing-review-heading .enot-rating { margin: 0; align-self: end; }
 .landing-review-heading .landing-rating-date { flex: 1 0 100%; color: var(--color-text-secondary); font-size: var(--caption-size); }
@@ -163,9 +192,8 @@
   display: grid;
   justify-items: center;
   gap: var(--space-16);
-  padding: clamp(1rem, 4vw, 3rem);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-blue);
+  padding: 0;
+  background: transparent;
   text-align: center;
 }
 .landing-final__panel .button-row { justify-content: center; }
