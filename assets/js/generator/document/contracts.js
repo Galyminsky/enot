@@ -1,6 +1,6 @@
 /** Shared wire contracts. No DOM, persistence access or generator side effects. */
 export const SCHEMA_VERSION = 1;
-export const CORE_REVISION = '965dbfb1a8798a0d298148ab3a4ad1680e1ea4dd';
+export const CORE_REVISION = 'd3e1aab3c6847c5648db3f2f697c126cb44bac37';
 export const RNG_ALGORITHM = 'lcg32-v1';
 export const LIMITS = Object.freeze({ blocks: 100, tasks: 10000, bytes: 16 * 1024 * 1024, depth: 16 });
 const encoder = new TextEncoder();

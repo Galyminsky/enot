@@ -84,12 +84,11 @@ export function generateArithmeticBlock({ operation, difficulty, format, count }
   if (!Number.isSafeInteger(count) || count < 1 || count > capacity) {
     throw new RangeError(`Arithmetic count must be between 1 and ${capacity}`);
   }
-  let resultsLeft = format === 'result' ? count : format === 'missing-operand' ? 0 : Math.floor(count / 2);
-  if (format === 'mixed' && count % 2) resultsLeft += randomInt(0, 1, random);
+  // Randomize each pair independently so every prefix is balanced.
   const tasks = [];
-  for (let remaining = count; remaining > 0; remaining--) {
-    const useResult = resultsLeft === remaining || (resultsLeft > 0 && randomInt(1, remaining, random) <= resultsLeft);
-    if (useResult) resultsLeft--;
+  let useResult = format === 'result';
+  for (let i = 0; i < count; i++) {
+    if (format === 'mixed') useResult = i % 2 ? !useResult : randomInt(0, 1, random) === 1;
     tasks.push(createTask(operation, difficulty, drawPair(pools, random), useResult ? 'result' : 'second-operand', random));
   }
   return tasks;

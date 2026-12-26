@@ -1,5 +1,6 @@
 import { SCHEMA_VERSION, CORE_REVISION, RNG_ALGORITHM, LIMITS, fields, record, integer, id, date, text, normalizeSettings, equal, requireValue } from './contracts.js';
 import { normalizeParams, generateMath } from './generators.js';
+import { validateMath } from './snapshot.js';
 import { requireDocument, prepareBlock, publishDocument } from './validation.js';
 
 function environment(env = {}) {
@@ -33,6 +34,26 @@ function block(type, params, seed, newId, blockId) {
     generation: { coreRevision: CORE_REVISION, rngAlgorithm: RNG_ALGORITHM, seed },
     tasks: math.map(value => ({ id: newId('tsk'), math: value })) });
 }
+function resizeBlock(source, params, newId) {
+  const tasks = source.tasks.slice(0, params.count);
+  if (tasks.length < params.count) {
+    const math = generateMath(source.type, params, source.generation.seed);
+    if (tasks.every((task, i) => equal(task.math, math[i]))) {
+      for (const value of math.slice(tasks.length)) tasks.push({ id: newId('tsk'), math: value });
+    } else {
+      // Historical snapshots can have a different draw order. Keep their
+      // exercises and exclude equivalent facts even if the operands swap.
+      const key = value => validateMath(source.type, value, params);
+      const used = new Set(tasks.map(task => key(task.math)));
+      for (const value of math) {
+        if (used.has(key(value))) continue;
+        tasks.push({ id: newId('tsk'), math: value });
+        if (tasks.length === params.count) break;
+      }
+    }
+  }
+  return prepareBlock({ ...source, params, tasks });
+}
 function budget(document, count, removed = 0, addedBlocks = 0) {
   requireValue(document.blocks.length + addedBlocks <= LIMITS.blocks
     && requireDocument(document).count - removed + count <= LIMITS.tasks, 'LIMIT_EXCEEDED');
@@ -55,6 +76,7 @@ export function applyCommand(document, command, inputEnv) {
   const common = ['type', 'documentId', 'expectedRevision'];
   const allowed = {
     addBlock: [['blockType', 'params'], ['seed', 'beforeBlockId']],
+    editBlock: [['blockId', 'params'], []],
     regenerateBlock: [['blockId'], ['params', 'seed']], duplicateBlock: [['blockId'], ['seed', 'beforeBlockId']],
     removeBlock: [['blockId'], []], moveBlock: [['blockId', 'beforeBlockId'], []],
     updateSettings: [['settings'], []], updateMetadata: [['title'], []], createVariant: [[], ['seedsByBlockId']],
@@ -83,12 +105,14 @@ export function applyCommand(document, command, inputEnv) {
   if (command.type === 'addBlock') {
     params = normalizeParams(command.blockType, command.params); budget(document, params.count, 0, 1);
   }
-  if (['regenerateBlock', 'duplicateBlock'].includes(command.type)) {
+  if (['editBlock', 'regenerateBlock', 'duplicateBlock'].includes(command.type)) {
     const source = document.blocks[index];
     // A historical snapshot remains editable even if its old params are no longer
     // generated today. Only explicit regeneration of that block requires current params.
-    params = normalizeParams(source.type, command.params ?? source.params);
-    budget(document, params.count, command.type === 'regenerateBlock' ? source.tasks.length : 0, command.type === 'duplicateBlock' ? 1 : 0);
+    params = normalizeParams(source.type, command.type === 'editBlock' ? command.params : command.params ?? source.params);
+    if (command.type === 'editBlock' && equal(source.params, params)) return document;
+    const duplicate = command.type === 'duplicateBlock';
+    budget(document, params.count, duplicate ? 0 : source.tasks.length, duplicate ? 1 : 0);
   }
   if (command.type === 'createVariant') {
     requireValue(document.blocks.length > 0, 'EMPTY_DOCUMENT');
@@ -105,13 +129,15 @@ export function applyCommand(document, command, inputEnv) {
       const made = block(command.blockType, params, seedFor(env, command.seed), newId);
       nextBlocks = document.blocks.slice(); nextBlocks.splice(before(command.beforeBlockId), 0, made); break;
     }
-    case 'regenerateBlock': case 'duplicateBlock': {
-      const source = document.blocks[index], explicit = command.seed;
-      const seed = seedFor(env, explicit, source.generation.seed, command.type === 'duplicateBlock' || explicit === undefined);
-      const made = block(source.type, params, seed, newId, command.type === 'regenerateBlock' ? source.id : undefined);
+    case 'editBlock': case 'regenerateBlock': case 'duplicateBlock': {
+      const source = document.blocks[index], duplicate = command.type === 'duplicateBlock';
+      const resize = command.type === 'editBlock' && equal(params, { ...source.params, count: params.count });
+      const made = resize ? resizeBlock(source, params, newId)
+        : block(source.type, params, seedFor(env, command.seed, source.generation.seed, duplicate || command.seed === undefined),
+          newId, duplicate ? undefined : source.id);
       nextBlocks = document.blocks.slice();
-      if (command.type === 'regenerateBlock') nextBlocks[index] = made;
-      else nextBlocks.splice(command.beforeBlockId === undefined ? index + 1 : before(command.beforeBlockId), 0, made);
+      if (duplicate) nextBlocks.splice(command.beforeBlockId === undefined ? index + 1 : before(command.beforeBlockId), 0, made);
+      else nextBlocks[index] = made;
       break;
     }
     case 'removeBlock': nextBlocks = document.blocks.filter((_, i) => i !== index); break;
