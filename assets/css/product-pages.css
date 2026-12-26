@@ -48,7 +48,7 @@
 .product-page--paired .product-feature-section .v2-feature-card p:last-child{color:var(--color-text)}
 .product-page--paired .product-feature-section .v2-feature-card{border:1px solid var(--color-border)}
 .product-page--paired .product-faq{background:var(--color-background)}
-.product-page--paired .product-faq .faq-width{margin-inline:0}
+.product-page--paired .product-faq .v2-section-title,.product-page--paired .product-faq .faq-width{width:min(100%,900px);margin-inline:auto}
 .product-page--paired .generator-context{background:var(--color-surface-blue)}
 .product-page--paired .product-related .product-document-card:first-child{background:var(--color-surface-blue)}
 .product-page--paired .product-related .product-document-card:nth-child(2){background:var(--color-surface-warm)}
