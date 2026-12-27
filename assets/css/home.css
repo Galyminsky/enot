@@ -161,9 +161,23 @@
   border-radius: .625rem;
   box-shadow: var(--shadow-control);
 }
-.landing-card__preview > .landing-preview-frame { aspect-ratio: 840 / 1750; }
+.landing-card__preview > .landing-preview-frame {
+  aspect-ratio: 840 / 1750;
+  padding: 0;
+  border-radius: .625rem;
+  box-shadow: var(--shadow-control);
+}
 .landing-card__preview > :nth-child(2) { inset-inline-start: 49%; inset-block-start: 10%; transform: rotate(6deg); }
-.landing-card__preview > .landing-preview-frame img { block-size: 100%; object-fit: contain; }
+/* Match the opaque screen bounds of the reference SchetEnot asset (386 × 841 within 420 × 875). */
+.landing-card__preview > .landing-preview-frame img {
+  position: absolute;
+  inset-inline-start: 4.05%;
+  inset-block-start: 1.26%;
+  inline-size: 91.9%;
+  block-size: auto;
+  border-radius: clamp(4px, .45vw, 7px);
+  box-shadow: 0 2px 5px rgb(26 59 99 / .16);
+}
 .landing-card__copy { color: var(--color-text-secondary); }
 .landing-card__facts { display: grid; justify-items: start; gap: var(--space-4); font-size: var(--caption-size); }
 .landing-card__facts .teacher-checked { margin-block-start: var(--space-4); }
@@ -207,9 +221,9 @@
   display: block;
   min-inline-size: 0;
   box-sizing: border-box;
-  padding: clamp(4px, .6vw, 9px);
+  padding: clamp(3px, .3vw, 5px);
   border: 2px solid rgb(255 255 255 / .9);
-  border-radius: clamp(9px, 1.2vw, 17px);
+  border-radius: .625rem;
   background: rgb(255 255 255 / .42);
   box-shadow: var(--shadow-raised);
 }
@@ -218,7 +232,7 @@
   display: block;
   inline-size: 100%;
   block-size: auto;
-  border-radius: clamp(5px, .8vw, 11px);
+  border-radius: clamp(3px, .45vw, 6px);
   background: var(--color-background);
   box-shadow: var(--shadow-control);
 }
