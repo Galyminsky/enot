@@ -126,11 +126,16 @@ def languages(language, slug, event_page):
     links = []
     for code, (short, full) in LOCALES.items():
         if code == language and slug != "404":
-            links.append(f'<span lang="{code}" aria-current="true" aria-label="{full}">{short}</span>')
+            links.append(f'<span lang="{code}" aria-current="true" aria-label="{short} — {full}">{short}</span>')
             continue
         available = (ROOT / route(code, slug).strip("/") / "index.html").is_file()
         destination = slug if slug != "404" and available else ""
-        attrs = f' lang="{code}" hreflang="{code}" aria-label="{full}"'
+        attrs = f' lang="{code}" hreflang="{code}" aria-label="{short} — {full}"'
+        if slug == "generator" and code == "kk":
+            notice = ("Генератор пока недоступен на казахском. Перейти на главную (ҚАЗ)."
+                      if language == "ru" else "The worksheet generator is not available in Kazakh yet. Go to the Kazakh homepage.")
+            attrs = (f' lang="{language}" hreflang="kk" aria-label="{short} — {escape(notice)}"'
+                     f' title="{escape(notice)}" aria-describedby="generator-language-note" data-language-fallback')
         if code == language:
             attrs += ' aria-current="true"'
         if event_page:
@@ -140,7 +145,7 @@ def languages(language, slug, event_page):
     short, full = LOCALES[language]
     return f'''<nav class="header-languages" aria-label="{label}">{options}</nav>
     <details class="shell-disclosure shell-language" name="mobile-header">
-      <summary aria-label="{label}: {full}"><span lang="{language}">{short}</span></summary>
+      <summary aria-label="{short} — {label}: {full}"><span lang="{language}">{short}</span></summary>
       <nav class="language-menu" aria-label="{label}">{options}</nav>
     </details>'''
 

@@ -42,13 +42,19 @@ def overlaps_footer(control):
 
 
 def support_entry(page):
-    """The fixed action yields to footer links whenever it would cover them."""
+    """The fixed action yields to footer links and install buttons."""
     fab = page.locator(".enot-support-fab")
     expect(fab).to_have_count(1)
     if fab.is_visible():
         return fab
     expect(fab).to_have_class(re.compile(r"\bfooter-control-covered\b"))
-    assert overlaps_footer(fab), "Support action hidden outside the footer"
+    assert overlaps_footer(fab) or fab.evaluate("""(el) => {
+        const a = el.getBoundingClientRect();
+        return [...document.querySelectorAll('main a.button:is([data-goatcounter-click^="google-play/"], [data-goatcounter-click^="apk/"])')].some(link => {
+            const b = link.getBoundingClientRect();
+            return b.width > 0 && b.height > 0 && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+        });
+    }"""), "Support action hidden without overlapping a protected control"
     fallback = page.locator(".site-footer a[data-enot-support-open]")
     expect(fallback).to_be_visible()
     return fallback
@@ -143,6 +149,32 @@ def main():
         assert not layout, "Horizontal overflow:\n" + "\n".join(layout)
         assert not missing, "Missing resources:\n" + "\n".join(sorted(set(missing)))
         assert not errors, "Page errors:\n" + "\n".join(errors)
+
+        # Final audit regression: fixed support action cannot cover install CTA.
+        page.set_viewport_size({"width": 1348, "height": 926})
+        page.goto(BASE + "download/", wait_until="load")
+        page.evaluate("document.fonts.ready")
+        fab = page.locator(".enot-support-fab")
+        candidate = page.locator('main a.button[data-goatcounter-click^="google-play/"]').last
+        candidate.evaluate("""link => {
+            const a = link.getBoundingClientRect();
+            const b = document.querySelector('.enot-support-fab').getBoundingClientRect();
+            window.scrollTo({top: scrollY + a.top - b.top, behavior:'instant'});
+        }""")
+        expect(fab).to_have_class(re.compile(r"\bfooter-control-covered\b"))
+        expect(fab).to_be_hidden()
+        expect(candidate).to_be_in_viewport()
+        assert candidate.evaluate("""link => {
+            const r = link.getBoundingClientRect();
+            return link.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+        }"""), "Install CTA is obstructed"
+        for path in ("generator/", "en/generator/"):
+            page.goto(BASE + path, wait_until="load")
+            fallback = page.locator(".header-languages [data-language-fallback]")
+            expect(fallback).to_have_attribute("href", "/kk/")
+            expect(fallback).to_have_attribute("aria-label", re.compile(r"^ҚАЗ"))
+            expect(page.locator("#generator-language-note")).to_be_visible()
+        print("Final audit: install CTA and generator language fallback passed")
 
         # Shared shell: back-to-top, navigation states and footer alignment.
         for width in (390, 1440):
