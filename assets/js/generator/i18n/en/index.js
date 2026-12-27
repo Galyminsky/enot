@@ -11,12 +11,12 @@ function movement(t) {
  const d=t.data, actor={PEDESTRIAN:'pedestrian',CYCLIST:'cyclist',BUS:'bus',CAR:'car',TRAIN:'train'}[t.firstObject];
  const pair=t.firstObject==='BUS'?'buses':'cars';
  switch(t.scenario){
- case 'DISTANCE':return [`A ${actor} travels at a constant speed of ${d.speedKmPerHour} km/h for ${hour(d.timeHours)}.`,'distance travelled',['Multiply speed by time.']];
+ case 'DISTANCE':return [`A ${actor} travels at a constant speed of ${d.speedKmPerHour} km/h for ${hour(d.timeHours)}.`,'distance traveled',['Multiply speed by time.']];
  case 'SPEED':return [`A ${actor} travels ${d.distanceKm} km in ${hour(d.timeHours)} at a constant speed.`,'speed',['Divide distance by time.']];
  case 'TIME':return [`A ${actor} travels ${d.distanceKm} km at a constant speed of ${d.speedKmPerHour} km/h.`,'travel time',['Divide distance by speed.']];
  case 'MEETING':return [`Two ${pair} start at the same time from different points on a straight road and travel towards each other at constant speeds of ${d.firstSpeedKmPerHour} km/h and ${d.secondSpeedKmPerHour} km/h. They meet after ${hour(d.timeHours)}.`,'initial distance between them',['Add the two speeds to find the closing speed.','Multiply the closing speed by the time.']];
  case 'OPPOSITE_DIRECTIONS':return [`Two ${pair} leave the same point at the same time in opposite directions along a straight road at constant speeds of ${d.firstSpeedKmPerHour} km/h and ${d.secondSpeedKmPerHour} km/h. They travel for ${hour(d.timeHours)}.`,'distance between them at the end',['Add both speeds to find the rate at which they move apart.','Multiply this rate by the time.']];
- case 'CATCH_UP':return [`Two ${pair} start travelling at the same time in the same direction on a straight road. The first is ${d.initialGapKm} km ahead and travels at ${d.leaderSpeedKmPerHour} km/h. The second travels at ${d.pursuerSpeedKmPerHour} km/h. Both speeds remain constant.`,'time until the second catches the first',['Subtract the leading speed from the following speed.','Divide the initial gap by the relative speed.']];
+ case 'CATCH_UP':return [`Two ${pair} start traveling at the same time in the same direction on a straight road. The first is ${d.initialGapKm} km ahead and travels at ${d.leaderSpeedKmPerHour} km/h. The second travels at ${d.pursuerSpeedKmPerHour} km/h. Both speeds remain constant.`,'time until the second catches the first',['Subtract the leading speed from the following speed.','Divide the initial gap by the relative speed.']];
  }
 }
 function geometry(t){

@@ -26,13 +26,17 @@
 
   const footerGrid = document.querySelector(".footer-inner");
   if (footerGrid) {
+    const protectedActions = [...document.querySelectorAll('main a:is([data-goatcounter-click^="google-play/"], [data-goatcounter-click^="apk/"]).button')];
     const keepFooterClear = () => {
-      const content = footerGrid.getBoundingClientRect();
+      const footerArea = footerGrid.getBoundingClientRect();
+      const actionAreas = protectedActions.map(element => element.getBoundingClientRect());
       for (const control of document.querySelectorAll(".enot-support-fab, .site-back-top")) {
         const box = control.getBoundingClientRect();
+        const areas = control.matches(".enot-support-fab") ? [footerArea, ...actionAreas] : [footerArea];
         const covered = getComputedStyle(control).position === "fixed"
-          && box.left < content.right && box.right > content.left
-          && box.top < content.bottom && box.bottom > content.top;
+          && areas.some(content => content.width > 0 && content.height > 0
+            && box.left < content.right && box.right > content.left
+            && box.top < content.bottom && box.bottom > content.top);
         control.classList.toggle("footer-control-covered", covered);
       }
     };
