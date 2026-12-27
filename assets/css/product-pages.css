@@ -50,9 +50,9 @@
 .product-page--paired .product-faq{background:var(--color-background)}
 .product-page--paired .product-faq .v2-section-title,.product-page--paired .product-faq .faq-width{width:min(100%,900px);margin-inline:auto}
 .product-page--paired .generator-context{background:var(--color-surface-blue)}
-.product-page--paired .product-related .product-document-card:first-child{background:var(--color-surface-blue)}
-.product-page--paired .product-related .product-document-card:nth-child(2){background:var(--color-surface-warm)}
-.product-page--paired .product-document-card__description{color:var(--color-text)}
+.product-page .product-related .product-document-card:first-child{background:var(--color-surface-blue)}
+.product-page .product-related .product-document-card:nth-child(2){background:var(--color-surface-warm)}
+.product-page--paired .product-document-card__description,.product-page .product-related .product-document-card__description{color:var(--color-text)}
 /* Stars share the heading row, with space reserved at every width. */
 .product-page--paired .v2-section-title h2{display:block;position:relative;inline-size:fit-content;max-inline-size:100%;padding-inline-end:clamp(44px,6vw,80px)}
 .product-page--paired .v2-section-title h2::after{position:absolute;inset-inline-end:0;inset-block-start:0;inline-size:clamp(32px,5vw,64px);aspect-ratio:1}
