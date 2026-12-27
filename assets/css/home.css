@@ -181,6 +181,17 @@
 }
 .landing-worksheet__art img { inline-size: 100%; border-radius: .375rem; box-shadow: var(--shadow-raised); transform: rotate(-4deg); }
 .landing-worksheet__art img + img { transform: translateY(3%) rotate(4deg); }
+/* SchetEnot screenshots already include a frame in the image asset. */
+.landing-card:nth-child(n+2) .landing-card__preview img,
+.landing-hero__paper,
+.landing-worksheet__art img {
+  box-sizing: border-box;
+  padding: clamp(3px, .45vw, 6px);
+  border: 1px solid rgb(255 255 255 / .85);
+  border-radius: clamp(8px, 1vw, 14px);
+  background: rgb(255 255 255 / .55);
+  box-shadow: 0 4px 14px rgb(26 59 99 / .13);
+}
 .landing-teacher__photo { inline-size: min(100%, 28rem); justify-self: center; border-radius: var(--radius-lg); box-shadow: var(--shadow-surface); }
 .landing-teacher__identity { display: grid; gap: var(--space-4); }
 .landing-teacher__identity p { color: var(--color-text-secondary); }
