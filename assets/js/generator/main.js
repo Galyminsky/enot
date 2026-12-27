@@ -472,7 +472,7 @@ function showPage() {
     document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view())));
     document.querySelector('[data-action="zoom-in"]').disabled = zoom===150;
     document.querySelector('[data-action="zoom-out"]').disabled = zoom===25;
-    $('export-title').textContent = tr("Печать и PDF", "Print and PDF");
+    $('export-title').textContent = tr("Печать и скачивание", "Print and download");
 }
 function mobile(v) {
     mobileView = v;
@@ -481,8 +481,8 @@ function mobile(v) {
     showPage();
     document.querySelector('.gen-mobile-tabs').scrollIntoView({ block: 'start' });
 }
-function openPrint(pdf) {
-    dialogState = { kind: 'print', pdf, sets: {} };
+function openPrint(download) {
+    dialogState = { kind: 'print', download, sets: {} };
     const body = make('div', 'gen-dialog-body');
     try {
         for (const [v, title, desc] of [['color', tr("Цветной рабочий лист", "Color worksheet"), tr("Фирменное оформление", "Full-color design")], ['monochrome', tr("Чёрно-белый рабочий лист", "Black-and-white worksheet"), tr("Экономичная печать", "Ink-saving print")], ['solutions', tr("Ответы и решения", "Answers and worked solutions"), tr("Для проверки заданий", "For checking answers")]]) {
@@ -500,44 +500,65 @@ function openPrint(pdf) {
         status();
         return;
     }
-    if (pdf)
-        body.append(make('p', 'gen-print-note', tr("PDF будет скачан на устройство. Формат А4, 300 dpi.", "The PDF will download to your device. A4, 300 dpi.")));
-    dialog(pdf ? tr("Скачать PDF", "Download PDF") : tr("Печать документа", "Print worksheet"), tr("Выберите нужные версии рабочего листа.", "Choose the worksheet versions you need."), body, [btn(tr("Отмена", "Cancel"), 'close'), btn(pdf ? tr("Скачать PDF", "Download PDF") : tr("Печать", "Print"), 'confirm-print', 'gen-button gen-primary')]);
+    if (download) {
+        const format = make('select');
+        format.id = 'export-format';
+        for (const value of ['pdf', 'png']) {
+            const option = make('option', '', value.toUpperCase());
+            option.value = value;
+            format.append(option);
+        }
+        body.prepend(append(make('label', 'gen-field'), make('span', '', tr("Формат файла", "File format")), format));
+        body.append(make('p', 'gen-print-note'));
+    }
+    dialog(download ? tr("Скачать рабочий лист", "Download worksheet") : tr("Печать документа", "Print worksheet"), tr("Выберите нужные версии рабочего листа.", "Choose the worksheet versions you need."), body, [btn(tr("Отмена", "Cancel"), 'close'), btn(download ? tr("Скачать PDF", "Download PDF") : tr("Печать", "Print"), 'confirm-print', 'gen-button gen-primary')]);
     printSelection();
 }
 function printSelection() {
     const selected = [...dlg.querySelectorAll('input:checked')], n = selected.reduce((sum, e) => sum + dialogState.sets[e.value].length, 0);
-    dlg.querySelector('.gen-dialog-footer span').textContent = tr(`Выбрано: ${pageLabel(n)}`, `Selected: ${pageLabel(n)}`) + (dialogState.pdf && n >= 40 ? tr(" · Большой PDF может формироваться несколько минут.", " · A large PDF may take a few minutes to prepare.") : '');
-    dlg.querySelector('[data-action="confirm-print"]').disabled = n === 0;
+    const confirm = dlg.querySelector('[data-action="confirm-print"]');
+    dlg.querySelector('.gen-dialog-footer span').textContent = tr(`Выбрано: ${pageLabel(n)}`, `Selected: ${pageLabel(n)}`) + (dialogState.download && n >= 40 ? tr(" · Скачивание может занять несколько минут.", " · Preparing the download may take a few minutes.") : '');
+    confirm.disabled = n === 0;
+    if (dialogState.download) {
+        const png = $('export-format').value === 'png';
+        confirm.textContent = png ? (n > 1 ? tr("Скачать PNG (ZIP)", "Download PNG (ZIP)") : tr("Скачать PNG", "Download PNG")) : tr("Скачать PDF", "Download PDF");
+        dlg.querySelector('.gen-print-note').textContent = png
+            ? tr("А4, 300 dpi. Одна страница — PNG, несколько — ZIP-архив с отдельными изображениями.", "A4, 300 dpi. One page: PNG. Multiple pages: a ZIP of individual images.")
+            : tr("PDF будет скачан на устройство. Формат А4, 300 dpi.", "The PDF will download to your device. A4, 300 dpi.");
+    }
 }
 async function printSelected() {
     if (exporting || failed || layoutError || dialogState?.kind !== 'print') return;
     const chosen = [...dlg.querySelectorAll('input:checked')].flatMap(input => dialogState.sets[input.value]);
     if (!chosen.length) return;
-    if (!dialogState.pdf) {
+    if (!dialogState.download) {
         const area = $('print-area');
         area.replaceChildren(...chosen.map(p => append(make('div','gen-print-sheet'), paper(p))));
         dlg.close();
         window.print();
         return;
     }
+    const format = $('export-format').value;
+    const png = format === 'png';
+    const extension = png && chosen.length > 1 ? 'zip' : format;
     exporting = true;
-    const controls = [...dlg.querySelectorAll('button,input')];
+    const controls = [...dlg.querySelectorAll('button,input,select')];
     controls.forEach(c=>c.disabled=true);
     const statusLine = dlg.querySelector('.gen-dialog-footer span');
     try {
-        const { createPrintPdf } = await import('./print-pdf.js?v=35ed52ccaa29');
-        const blob = await createPrintPdf(chosen, (i,n)=> { statusLine.textContent=tr(`Формируем PDF: ${i} из ${n}`, `Preparing PDF: ${i} of ${n}`); });
+        const create = png ? (await import('./print-png.js?v=7523e4ec7aa6')).createPrintPng : (await import('./print-pdf.js?v=35ed52ccaa29')).createPrintPdf;
+        const label = format.toUpperCase();
+        const blob = await create(chosen, (i,n)=> { statusLine.textContent=tr(`Формируем ${label}: ${i} из ${n}`, `Preparing ${label}: ${i} of ${n}`); });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href=url; a.download=(doc.metadata.title.trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,100)||tr("Рабочий лист", "Worksheet"))+'.pdf';
+        a.href=url; a.download=(doc.metadata.title.trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,100)||tr("Рабочий лист", "Worksheet"))+'.'+extension;
         document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
         // Only a generic export event; no worksheet title, content or document ID.
-        try { window.goatcounter?.count?.({path:'generator-pdf-export',title:'Generator PDF export',event:true}); } catch { /* Analytics must not affect export. */ }
+        try { window.goatcounter?.count?.({path:`generator-${format}-export`,title:`Generator ${label} export`,event:true}); } catch { /* Analytics must not affect export. */ }
         dlg.close();
     } catch(e) {
-        console.error('PDF export failed',e);
-        dialogError(tr("Не удалось скачать PDF. Повторите попытку или используйте печать.", "Could not download the PDF. Try again or use Print."));
+        console.error('Worksheet export failed',e);
+        dialogError(tr(`Не удалось скачать ${format.toUpperCase()}. Повторите попытку или используйте печать.`, `Could not download the ${format.toUpperCase()}. Try again or use Print.`));
     } finally {
         exporting=false;controls.forEach(c=>c.disabled=false);if(dlg.open)printSelection();
     }

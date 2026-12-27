@@ -3,6 +3,9 @@
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
 import mimetypes
+import io
+import struct
+import zipfile
 import re
 from playwright.sync_api import sync_playwright, expect
 
@@ -10,6 +13,19 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = "https://enot.kids/"
 PREVIEW = "http://127.0.0.1:8765/"
 API = "https://api.web3forms.com/submit"
+
+def assert_png(data):
+    assert data.startswith(b"\x89PNG\r\n\x1a\n")
+    assert struct.unpack(">II", data[16:24]) == (2480, 3508)
+    offset = 8
+    while offset < len(data):
+        length, kind = struct.unpack_from(">I4s", data, offset)
+        if kind == b"pHYs":
+            assert struct.unpack_from(">IIB", data, offset + 8) == (11811, 11811, 1)
+            return
+        offset += 12 + length
+    raise AssertionError("PNG is missing 300 DPI metadata")
+
 
 def pages():
     for path in sorted(ROOT.rglob("index.html")) + [ROOT / "404.html"]:
@@ -451,6 +467,22 @@ def main():
         assert pdf.startswith(b'%PDF-1.4') and pdf.rstrip().endswith(b'%%EOF')
         assert b'/Width 2480 /Height 3508' in pdf, 'PDF physical resolution changed'
         expect(g.locator('#gen-dialog')).to_be_hidden()
+        # Multiple selected versions: all pages must be included in order in one ZIP.
+        g.locator('[data-action="pdf"]').click()
+        g.locator('#export-format').select_option('png')
+        g.locator('#gen-dialog input[value="monochrome"]').check()
+        g.locator('#gen-dialog input[value="solutions"]').check()
+        expected_pages = sum(int(label.text_content().split()[0])
+                             for label in g.locator('#gen-dialog .gen-choice > small').all())
+        with g.expect_download(timeout=120000) as downloaded:
+            g.locator('#gen-dialog [data-action="confirm-print"]').click()
+        assert downloaded.value.suggested_filename.endswith(".zip")
+        with zipfile.ZipFile(io.BytesIO(downloaded.value.path().read_bytes())) as archive:
+            assert archive.testzip() is None
+            assert archive.namelist() == [f"page-{i:03}.png" for i in range(1, expected_pages + 1)]
+            for image in archive.infolist():
+                assert_png(archive.read(image))
+        expect(g.locator('#gen-dialog')).to_be_hidden()
         g.locator('.gen-mobile-tabs [data-action="constructor"]').click()
         g.locator('.gen-management [data-action="new"]').click()
         g.locator('#gen-dialog [data-action="confirm-new"]').click()
@@ -481,6 +513,13 @@ def main():
         g.goto(BASE + "en/generator/", wait_until="load")
         expect(g.locator("#paper-slot .gen-sheet-svg")).to_be_visible()
         original_ru = g.evaluate("localStorage.getItem('enot.generator.active.v1')")
+        g.locator('[data-action="pdf"]').click()
+        g.locator('#export-format').select_option('png')
+        expect(g.locator('#gen-dialog [data-action="confirm-print"]')).to_have_text("Download PNG")
+        with g.expect_download(timeout=120000) as downloaded:
+            g.locator('#gen-dialog [data-action="confirm-print"]').click()
+        assert downloaded.value.suggested_filename == "Math exercises.png"
+        assert_png(downloaded.value.path().read_bytes())
         for family in ("comparison", "fractions", "equations"):
             add_family(family)
         for word_type in ("movement", "geometry", "shopping", "work"):
