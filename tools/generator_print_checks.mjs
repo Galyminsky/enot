@@ -4,7 +4,41 @@ import { PAPER, buildPrintPages, renderPrintSheet, paintPrintSheet, encouragemen
 import { createPrintPdf } from '../assets/js/generator/print-pdf.js';
 const check = (ok, message) => { if (!ok) throw Error(message); };
 const compact = s => s.replace(/\s/g, '');
+function checkAllPrintLayouts() {
+    const measure = document.createElement('canvas').getContext('2d');
+    let layouts=0, tasks=0, pagesChecked=0;
+    for (const locale of ['ru','en']) for (const type of BLOCK_TYPES)
+        for (const difficulty of ['TEST','EASY','NORMAL','HARD']) {
+            let doc=createDocument({settings:{locale}});
+            doc=applyCommand(doc,{type:'addBlock',documentId:doc.id,expectedRevision:doc.revision,
+                blockType:type,params:{difficulty,count:5,...(type==='arithmetic'?{operation:'addition',format:'mixed'}:{})},seed:51});
+            const before=JSON.stringify(doc);
+            for (const mode of ['worksheet','solutions']) for (const colorMode of ['color','monochrome']) {
+                const label=[locale,type,difficulty,mode,colorMode].join('/');
+                const projection=createProjection(doc,{mode,colorMode});
+                const pages=buildPrintPages(doc,projection,{name:true,class:true,date:true},()=>type,()=> '');
+                check(JSON.stringify(pages.flatMap(p=>p.taskNumbers))==='[1,2,3,4,5]',label+' task numbering');
+                for(const page of pages)for(const o of page.ops){
+                    let w=o.w||0;
+                    if(o.kind==='text'){
+                        measure.font=o.weight+' '+o.size+'px Nunito';
+                        w=measure.measureText(o.value).width;
+                    }
+                    const left=o.x-(o.align==='center'?w/2:o.align==='right'?w:0);
+                    check(left>=PAPER.margin-1&&left+w<=PAPER.width-PAPER.margin+1,label+' horizontal overflow: '+JSON.stringify(o));
+                    check(o.y>=PAPER.margin-1&&o.y+(o.h||0)<=PAPER.height-PAPER.margin+1,label+' vertical overflow: '+JSON.stringify(o));
+                    if(o.kind==='line')check(o.x2<=PAPER.width-PAPER.margin+1&&o.y2<=PAPER.height-PAPER.margin+1,label+' line overflow');
+                    if(colorMode==='monochrome') for(const color of [o.color,o.stroke].filter(Boolean))
+                        check(/^#([0-9a-f]{2})\1\1$/i.test(color),label+' colored monochrome op');
+                }
+                layouts++;tasks+=5;pagesChecked+=pages.length;
+            }
+            check(before===JSON.stringify(doc),'acceptance changed document');
+        }
+    return {layouts,tasks,pages:pagesChecked};
+}
 export async function checkPrintExport() {
+    const acceptance = checkAllPrintLayouts();
     const exported = [];
     let combinations = 0;
     for (const type of BLOCK_TYPES) {
@@ -67,5 +101,5 @@ export async function checkPrintExport() {
             }
         }
     } finally { canvas.width = canvas.height = 1; }
-    return { combinations, pages: exported.length, pdfBytes: blob.size, decodedPixelsMatch: true };
+    return { combinations, pages: exported.length, pdfBytes: blob.size, decodedPixelsMatch: true, acceptance };
 }

@@ -369,6 +369,36 @@ def main():
             add_family(family)
         for word_type in ("movement", "geometry", "shopping", "work"):
             add_family("movement", word_type)
+        def accept_generator_adaptive(page, locale, active_key):
+            def blocks():
+                return page.evaluate("""key => {
+                    const active=JSON.parse(localStorage.getItem(key));
+                    return JSON.parse(localStorage.getItem('enot.generator.draft.'+active.id)).blocks;
+                }""", active_key)
+            original=blocks()
+            states=0
+            for width in (320,390,768,1024,1440):
+                page.set_viewport_size({"width":width,"height":900})
+                if width<=850:
+                    page.locator('.gen-mobile-tabs [data-action="constructor"]').click()
+                    expect(page.locator('#block-list')).to_be_visible()
+                    page.locator('#block-list [data-action="edit"]').first.click()
+                    expect(page.locator('#gen-dialog [name="count"]')).to_be_visible()
+                    assert page.locator('#gen-dialog').evaluate("e=>e.scrollWidth<=e.clientWidth+1"), (locale,width,"edit dialog overflow")
+                    page.keyboard.press('Escape')
+                    page.locator('.gen-mobile-tabs [data-action="preview"]').click()
+                for mode in ("color","monochrome","solutions"):
+                    page.locator(f'[data-view="{mode}"]').click()
+                    expect(page.locator('#paper-slot svg')).to_be_visible()
+                    assert page.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth+1"), (locale,width,mode,"page overflow")
+                    assert blocks()==original, (locale,width,mode,"changed exercises")
+                    states+=1
+                if width<=850:
+                    page.locator('.gen-mobile-tabs [data-action="constructor"]').click()
+            page.set_viewport_size({"width":1440,"height":1100})
+            page.locator('[data-view="color"]').click()
+            print(f"Generator adaptive acceptance {locale}: {states} states, unchanged exercises.")
+        accept_generator_adaptive(g,"ru","enot.generator.active.v1")
         source = snapshot()
         assert len(source["blocks"]) == 8
         assert {b["type"] for b in source["blocks"]} == {
@@ -457,6 +487,7 @@ def main():
             add_family("movement", word_type)
         expect(g.locator("#block-count")).to_have_text("8 blocks")
         assert g.evaluate("localStorage.getItem('enot.generator.active.v1')") == original_ru
+        accept_generator_adaptive(g,"en","enot.generator.active.en.v1")
         for mode in ("color", "monochrome", "solutions"):
             g.locator(f'[data-view="{mode}"]').click()
             prev = g.locator('[data-action="prev"]')
