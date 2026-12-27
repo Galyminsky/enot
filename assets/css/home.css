@@ -9,6 +9,9 @@
 .landing-heading { margin-block-end: var(--section-gap); }
 /* The teacher page establishes the alternating full-width color rhythm. */
 .landing h2 { color: var(--color-primary); }
+.landing :is(.principle-card, .enot-review) { box-shadow: var(--shadow-raised); }
+.landing .button { box-shadow: var(--shadow-control); }
+.landing .button:hover { box-shadow: var(--shadow-raised); }
 .landing .home-principles { background: var(--color-surface-warm); }
 .landing .home-principles .principle-card:nth-child(2) { background: var(--color-background); }
 .landing .home-principles .principle-card:nth-child(3) { background: #e5f4eb; }
@@ -62,7 +65,7 @@
   text-decoration: none;
 }
 .landing-tabs a:hover { background: var(--color-surface-blue); }
-.landing-tabs a[aria-selected="true"] { background: var(--color-primary); color: var(--color-background); }
+.landing-tabs a[aria-selected="true"] { background: var(--color-primary); color: var(--color-background); box-shadow: var(--shadow-control); }
 .landing-tabs [aria-selected="true"]:hover { background: var(--color-primary-hover); }
 .landing-hero__panels, .landing-hero__panel {
   display: grid;
@@ -92,22 +95,25 @@
   inline-size: 100%;
   aspect-ratio: 1.34;
   overflow: visible;
+  isolation: isolate;
+}
+.landing-hero__art::before {
   background: url("../images/illustrations/wave-home.svg") center / 100% 100% no-repeat;
 }
-.landing-hero__art--worksheets { background-image: url("../images/illustrations/wave-product.svg"); }
+.landing-hero__art--worksheets::before { background-image: url("../images/illustrations/wave-product.svg"); }
 .landing-hero__art img { position: absolute; object-fit: contain; }
-.landing-hero__mascot { inline-size: 55%; inset-inline-start: 1%; inset-block-end: 5%; z-index: 1; }
+.landing-hero__mascot { inline-size: 55%; inset-inline-start: 1%; inset-block-end: 5%; z-index: 1; filter: drop-shadow(0 6px 8px rgb(26 59 99 / .12)); }
 .landing-hero__sparkles { inline-size: 18%; inset-inline-start: 4%; inset-block-start: 3%; }
-.landing-hero__phone, .landing-hero__paper {
+.landing-hero__phone {
   background: var(--color-background);
   box-shadow: var(--shadow-raised);
 }
 .landing-hero__phone { inline-size: 27%; border: 2px solid var(--color-background); border-radius: clamp(.375rem, 1.4vw, 1rem); }
 .landing-hero__phone--first { inset-inline-start: 43%; inset-block-start: 10%; transform: rotate(-8deg); }
 .landing-hero__phone--second { inset-inline-end: 9%; inset-block-start: 15%; transform: rotate(8deg); }
-.landing-hero__paper { inline-size: 40%; border-radius: .375rem; }
-.landing-hero__paper--first { inset-inline-start: 12%; inset-block-start: 6%; transform: rotate(-6deg); }
-.landing-hero__paper--second { inset-inline-end: 12%; inset-block-start: 10%; transform: rotate(6deg); }
+.landing-hero__paper { position: absolute; inline-size: 43%; }
+.landing-hero__paper--first { inset-inline-start: 10%; inset-block-start: 5%; transform: rotate(-6deg); }
+.landing-hero__paper--second { inset-inline-end: 10%; inset-block-start: 9%; transform: rotate(6deg); }
 .landing-hero__art--worksheets .landing-hero__sparkles { inset-inline-start: auto; inset-inline-end: 3%; inset-block-start: 4%; }
 
 .landing-card {
@@ -119,7 +125,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-background);
-  box-shadow: var(--shadow-surface);
+  box-shadow: var(--shadow-raised);
 }
 .landing-card:nth-child(1) { background: var(--color-surface-blue); }
 .landing-card:nth-child(2) { background: var(--color-surface-warm); }
@@ -132,27 +138,32 @@
   position: relative;
   inline-size: min(100%, 25rem);
   margin-inline: auto;
-  aspect-ratio: 1.45;
-  overflow: hidden;
-  background: url("../images/illustrations/wave-home.svg") center / 100% 100% no-repeat;
+  aspect-ratio: 1.22;
+  isolation: isolate;
 }
-.landing-card:nth-child(2) .landing-card__preview { background-image: url("../images/illustrations/wave-product.svg"); }
-.landing-card:nth-child(3) .landing-card__preview { background-image: url("../images/illustrations/wave-language.svg"); }
+.landing-card__preview::before { background: url("../images/illustrations/wave-home.svg") center / 100% 100% no-repeat; }
+.landing-card:nth-child(2) .landing-card__preview::before { background-image: url("../images/illustrations/wave-product.svg"); }
+.landing-card:nth-child(3) .landing-card__preview::before { background-image: url("../images/illustrations/wave-language.svg"); }
 .landing-card__preview::after { content: ""; position: absolute; inset: 0 0 auto auto; inline-size: 17%; aspect-ratio: 1; background: url("../images/illustrations/decor-sparkles.svg") center / contain no-repeat; pointer-events: none; }
-.landing-card__preview img {
+/* SchetEnot images contain their own translucent frames; the other previews use real two-layer frames. */
+.landing-card__preview > :is(img, .landing-preview-frame) {
   position: absolute;
   inline-size: auto;
   block-size: 83%;
-  max-inline-size: 32%;
-  object-fit: contain;
+  max-inline-size: 38%;
   inset-block-start: 5%;
-  inset-inline-start: 20%;
+  inset-inline-start: 15%;
+  transform: rotate(-6deg);
+}
+.landing-card__preview > img {
+  object-fit: contain;
   border: 2px solid var(--color-background);
   border-radius: .625rem;
   box-shadow: var(--shadow-control);
-  transform: rotate(-6deg);
 }
-.landing-card__preview img + img { inset-inline-start: 51%; inset-block-start: 11%; transform: rotate(6deg); }
+.landing-card__preview > .landing-preview-frame { aspect-ratio: 840 / 1750; }
+.landing-card__preview > :nth-child(2) { inset-inline-start: 49%; inset-block-start: 10%; transform: rotate(6deg); }
+.landing-card__preview > .landing-preview-frame img { block-size: 100%; object-fit: contain; }
 .landing-card__copy { color: var(--color-text-secondary); }
 .landing-card__facts { display: grid; justify-items: start; gap: var(--space-4); font-size: var(--caption-size); }
 .landing-card__facts .teacher-checked { margin-block-start: var(--space-4); }
@@ -175,24 +186,43 @@
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
   align-items: center;
-  gap: var(--space-20);
-  padding: clamp(16px, 4vw, 48px);
-  background: url("../images/illustrations/wave-home.svg") center / 100% 100% no-repeat;
+  gap: var(--space-12);
+  padding: clamp(12px, 1.6vw, 24px);
+  position: relative;
+  isolation: isolate;
 }
-.landing-worksheet__art img { inline-size: 100%; border-radius: .375rem; box-shadow: var(--shadow-raised); transform: rotate(-4deg); }
-.landing-worksheet__art img + img { transform: translateY(3%) rotate(4deg); }
-/* SchetEnot screenshots already include a frame in the image asset. */
-.landing-card:nth-child(n+2) .landing-card__preview img,
-.landing-hero__paper,
-.landing-worksheet__art img {
+.landing-worksheet__art::before { background: url("../images/illustrations/wave-home.svg") center / 100% 100% no-repeat; }
+.landing :is(.landing-hero__art, .landing-card__preview, .landing-worksheet__art)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  filter: drop-shadow(0 5px 10px rgb(26 59 99 / .09));
+  pointer-events: none;
+}
+.landing-worksheet__art .landing-preview-frame { transform: rotate(-4deg); }
+.landing-worksheet__art .landing-preview-frame + .landing-preview-frame { transform: translateY(3%) rotate(4deg); }
+/* The outer translucent frame and inner image cast independent shadows. */
+.landing-preview-frame {
+  display: block;
+  min-inline-size: 0;
   box-sizing: border-box;
-  padding: clamp(3px, .45vw, 6px);
-  border: 1px solid rgb(255 255 255 / .85);
-  border-radius: clamp(8px, 1vw, 14px);
-  background: rgb(255 255 255 / .55);
-  box-shadow: 0 4px 14px rgb(26 59 99 / .13);
+  padding: clamp(4px, .6vw, 9px);
+  border: 2px solid rgb(255 255 255 / .9);
+  border-radius: clamp(9px, 1.2vw, 17px);
+  background: rgb(255 255 255 / .42);
+  box-shadow: var(--shadow-raised);
 }
-.landing-teacher__photo { inline-size: min(100%, 28rem); justify-self: center; border-radius: var(--radius-lg); box-shadow: var(--shadow-surface); }
+.landing-preview-frame img {
+  position: static;
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: clamp(5px, .8vw, 11px);
+  background: var(--color-background);
+  box-shadow: var(--shadow-control);
+}
+.landing-teacher__photo { inline-size: min(100%, 28rem); justify-self: center; border-radius: var(--radius-lg); box-shadow: var(--shadow-raised); }
 .landing-teacher__identity { display: grid; gap: var(--space-4); }
 .landing-teacher__identity p { color: var(--color-text-secondary); }
 .landing .enot-reviews { background: var(--color-surface-warm); }
@@ -262,4 +292,5 @@
 }
 @media (forced-colors: active) {
   .landing-tabs a[aria-selected="true"] { border: 2px solid ButtonText; text-decoration: underline; }
+  .landing-preview-frame { border-color: CanvasText; }
 }
