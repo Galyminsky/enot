@@ -36,6 +36,9 @@
 .product-page .product-method-section .split{align-items:center}
 .product-page .product-related .product-document-card>img{width:64px;height:64px}
 .product-page .product-related .product-document-card{min-height:112px}
+/* The English screen is taken from the official Google Play artwork; match the framed RU/KK assets. */
+.product-language__screen--framed{position:relative;display:block;aspect-ratio:840/1750;background:rgb(255 255 255 / .42);border:2px solid rgb(255 255 255 / .9);box-shadow:var(--shadow-surface)}
+.product-language__screen--framed>img{position:absolute;inset-inline-start:4.05%;inset-block-start:1.26%;inline-size:91.9%;block-size:auto;border-radius:10px;box-shadow:var(--shadow-control)}
 @media (min-width:1024px){.product-page .product-hero>.container{grid-template-columns:minmax(0,1fr) minmax(0,1.06fr)}.product-page .product-hero .product-hero__screens,.product-page .product-hero .v2-hero-art{min-width:0;width:100%}.product-page .product-direction-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:767px){.product-page .product-hero__copy{--stack-gap:12px}.product-page .product-hero__copy h1{gap:10px}.product-page .product-hero .button-row>a{flex:1 1 100%;justify-content:center}.product-page .product-feature-section .grid-4,.product-page .product-feature-section .grid-3,.product-page .product-direction-grid{grid-template-columns:1fr}.product-page .product-related .product-document-card>img{width:48px;height:48px}}
 @media (forced-colors:active){.product-page .product-feature-section .v2-feature-card,.product-page .product-direction-grid .product-direction{border:1px solid CanvasText}}
@@ -50,9 +53,9 @@
 .product-page--paired .product-faq{background:var(--color-background)}
 .product-page--paired .product-faq .v2-section-title,.product-page--paired .product-faq .faq-width{width:min(100%,900px);margin-inline:auto}
 .product-page--paired .generator-context{background:var(--color-surface-blue)}
-.product-page--paired .product-related .product-document-card:first-child{background:var(--color-surface-blue)}
-.product-page--paired .product-related .product-document-card:nth-child(2){background:var(--color-surface-warm)}
-.product-page--paired .product-document-card__description{color:var(--color-text)}
+.product-page .product-related .product-document-card:first-child{background:var(--color-surface-blue)}
+.product-page .product-related .product-document-card:nth-child(2){background:var(--color-surface-warm)}
+.product-page--paired .product-document-card__description,.product-page .product-related .product-document-card__description{color:var(--color-text)}
 /* Stars share the heading row, with space reserved at every width. */
 .product-page--paired .v2-section-title h2{display:block;position:relative;inline-size:fit-content;max-inline-size:100%;padding-inline-end:clamp(44px,6vw,80px)}
 .product-page--paired .v2-section-title h2::after{position:absolute;inset-inline-end:0;inset-block-start:0;inline-size:clamp(32px,5vw,64px);aspect-ratio:1}
