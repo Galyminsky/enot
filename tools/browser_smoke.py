@@ -304,6 +304,11 @@ def main():
             expect(page.locator('main #zachetenot a[href$="/zachetenot-v1.0/zachetenot-1.0.apk"]')).to_be_visible()
             page.goto(BASE + prefix + "zachetenot/", wait_until="load")
             expect(page.locator("main h1")).to_be_visible()
+            for part, color in (("lead", "rgb(255, 125, 0)"), ("end", "rgb(7, 85, 184)")):
+                names = page.locator(f".product-related .brand-name__{part}")
+                assert names.count() > 0
+                for name in names.all():
+                    expect(name).to_have_css("color", color)
 
         # Each product owns its footer destination; APK labels match the unchanged file.
         for prefix, lang, apk_label in (("", "ru", "Скачать APK 1.1"),
