@@ -264,7 +264,7 @@ def main():
             page.keyboard.press("Enter")
             nav = page.locator(".site-nav--mobile")
             expect(nav).to_be_visible()
-            expect(nav.locator(".nav-link")).to_have_count(7)
+            expect(nav.locator(".nav-link")).to_have_count(8)
             assert nav.locator(".nav-link").evaluate_all(
                 "(links) => links.every(link => link.getBoundingClientRect().height >= 48)"
             )
@@ -287,6 +287,20 @@ def main():
         page.set_viewport_size({"width": 1440, "height": 900})
         expect(fab).to_have_css("position", "fixed")
         print("Mobile task entry: navigation, download cards, CTA and support placement passed.")
+
+        # ZachetEnot is discoverable in each language and downloadable.
+        for prefix in ("", "kk/", "en/"):
+            page.goto(BASE + prefix, wait_until="load")
+            product = f"/{prefix}zachetenot/"
+            expect(page.locator(f'header .site-nav--desktop a[href="{product}"]')).to_have_count(1)
+            expect(page.locator(f'header .site-nav--mobile a[href="{product}"]')).to_have_count(1)
+            expect(page.locator(f'footer a[href="{product}"]')).to_have_count(1)
+            expect(page.locator(f'main #zachetenot a[href="{product}"]')).to_be_visible()
+            expect(page.locator(f'main #zachetenot a[href="/{prefix}download/#zachetenot"]')).to_be_visible()
+            page.goto(BASE + prefix + "download/", wait_until="load")
+            expect(page.locator('main #zachetenot a[href$="/zachetenot-v1.0/zachetenot-1.0.apk"]')).to_be_visible()
+            page.goto(BASE + prefix + "zachetenot/", wait_until="load")
+            expect(page.locator("main h1")).to_be_visible()
 
         # Each product owns its footer destination; APK labels match the unchanged file.
         for prefix, lang, apk_label in (("", "ru", "Скачать APK 1.1"),
