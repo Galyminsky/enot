@@ -10,13 +10,13 @@ import sys
 from cache_versions import digest
 
 ROOT = Path(__file__).resolve().parents[1]
-PRODUCTS = ("schetenot", "zadachenot", "speakenot")
+PRODUCTS = ("schetenot", "zadachenot", "speakenot", "zachetenot")
 LOCALES = {"ru": ("RU", "Русский"), "kk": ("ҚАЗ", "Қазақша"), "en": ("EN", "English")}
 LABELS = {
     "ru": {
         "skip": "К содержанию", "nav": "Основная навигация", "menu": "Меню",
         "language": "Язык сайта",
-        "home": "Главная", "apps": "Приложения", "products": ("СчётЕнот", "ЗадачЕнот", "СпикЕнот"),
+        "home": "Главная", "apps": "Приложения", "products": ("СчётЕнот", "ЗадачЕнот", "СпикЕнот", "ЗачётЕнот"),
         "generator": "Генератор", "teachers": "Педагоги", "download": "Скачать",
         "resources": "Ресурсы", "information": "Информация", "about": "О проекте",
         "contact": "Обратная связь", "privacy": "Политика конфиденциальности",
@@ -26,7 +26,7 @@ LABELS = {
     "kk": {
         "skip": "Мазмұнға өту", "nav": "Негізгі навигация", "menu": "Мәзір",
         "language": "Сайт тілі",
-        "home": "Басты бет", "apps": "Қолданбалар", "products": ("СчётЕнот", "ЗадачЕнот", "СпикЕнот"),
+        "home": "Басты бет", "apps": "Қолданбалар", "products": ("СчётЕнот", "ЗадачЕнот", "СпикЕнот", "ЗачётЕнот"),
         "generator": "Генератор (RU)", "teachers": "Педагогтер", "download": "Жүктеу",
         "resources": "Ресурстар", "information": "Ақпарат", "about": "Жоба туралы",
         "contact": "Кері байланыс", "privacy": "Құпиялылық саясаты",
@@ -36,7 +36,7 @@ LABELS = {
     "en": {
         "skip": "Skip to content", "nav": "Main navigation", "menu": "Menu",
         "language": "Site language",
-        "home": "Home", "apps": "Apps", "products": ("SchetEnot", "ZadachEnot", "SpeakEnot"),
+        "home": "Home", "apps": "Apps", "products": ("SchetEnot", "ZadachEnot", "SpeakEnot", "ЗачётЕнот"),
         "generator": "Generator", "teachers": "Teachers", "download": "Downloads",
         "resources": "Resources", "information": "Information", "about": "About the project",
         "contact": "Feedback", "privacy": "Privacy Policy", "terms": "Terms of Use",
@@ -55,7 +55,7 @@ ANALYTICS_PAGE = re.compile(r'<script\b[^>]*\bdata-enot-page="([^"]+)"')
 
 # Only visible text is decorated. Keep metadata, form options and application code intact.
 APP_NAME = re.compile(
-    r"(?<![\w/.-])(сч[её]т|задач|спик|schet|zadach|speak)([\s\u00a0‑-]*)"
+    r"(?<![\w/.-])(сч[её]т|задач|спик|зач[её]т|schet|zadach|speak|zachet)([\s\u00a0‑-]*)"
     r"(енот[а-яё]*|enot(?:['’]s)?)(?!\w)", re.I,
 )
 OLD_BRAND = re.compile(
