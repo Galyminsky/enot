@@ -81,7 +81,7 @@ class ReleaseToolsTest(unittest.TestCase):
         self.assertTrue((output / "COPYRIGHT.md").is_file())
         self.assertTrue((output / "CNAME").is_file())
         self.assertTrue((output / "googlee2d9c8f83da862e6.html").is_file())
-        self.assertEqual(len(list(output.rglob("index.html"))), 44)
+        self.assertEqual(len(list(output.rglob("index.html"))), 53)
         self.assertTrue((output / "404.html").is_file())
 
     def test_lf_and_crlf_artifacts_are_identical_without_changing_binary_data(self):

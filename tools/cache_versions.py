@@ -13,6 +13,7 @@ ASSETS={"download.css":"assets/css/download.css","site.css":"assets/css/site.css
         "navigation.js":"assets/js/navigation.js",
         "home.css":"assets/css/home.css","home.js":"assets/js/home.js",
         "product-pages.css":"assets/css/product-pages.css",
+        "zachetenot.css":"assets/css/zachetenot.css",
         "support.css":"assets/css/support.css","support.js":"assets/js/support.js",
         "reviews.css":"assets/css/reviews.css",
         "teachers.css":"assets/css/teachers.css",

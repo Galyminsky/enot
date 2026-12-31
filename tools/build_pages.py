@@ -4,8 +4,8 @@ import argparse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MARKETING = ("", "schetenot", "zadachenot", "speakenot", "download", "teachers")
-PRODUCTS = ("", "schetenot", "zadachenot", "speakenot")
+MARKETING = ("", "schetenot", "zadachenot", "zachetenot", "speakenot", "download", "teachers")
+PRODUCTS = ("", "schetenot", "zadachenot", "zachetenot", "speakenot")
 PUBLIC_FILES = ("404.html", "CNAME", "robots.txt", "sitemap.xml", "COPYRIGHT.md",
                 "googlee2d9c8f83da862e6.html")
 ASSETS = {
