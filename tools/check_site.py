@@ -149,11 +149,23 @@ def main():
         expected_csp = ANALYTICS_CSP if tracked else CSP
         analytics = page.select("script", src=ANALYTICS_SRC)
         if tracked:
+            try:
+                settings = json.loads(analytics[0].get("data-goatcounter-settings", "{}")) if analytics else {}
+            except (TypeError, ValueError):
+                settings = {}
+            expected_path = "/enot/" + rel.as_posix().removesuffix("index.html")
             if (len(analytics) != 1 or analytics[0].get("integrity") != ANALYTICS_SRI or
                     analytics[0].get("crossorigin") != "anonymous" or
-                    analytics[0].get("data-goatcounter") != ANALYTICS_ENDPOINT or
+                    analytics[0].get("data-goatcounter") != "" or
+                    analytics[0].get("data-count-endpoint") != ANALYTICS_ENDPOINT or
+                    settings != {"path": expected_path, "no_onload": True} or
                     "defer" not in analytics[0]):
                 fail(rel, "missing or invalid pinned GoatCounter script")
+            filters = [a for tag, a in page.tags if tag == "script" and
+                       re.fullmatch(r"/assets/js/analytics\.js\?v=[0-9a-f]{12}", a.get("src", ""))]
+            if (len(filters) != 1 or not analytics or
+                    page.tags.index(("script", filters[0])) < page.tags.index(("script", analytics[0]))):
+                fail(rel, "missing or misordered analytics filter")
         elif analytics:
             fail(rel, "analytics must be absent from legal and 404 pages")
         if len(csp) != 1 or csp[0].get("content") != expected_csp:
@@ -173,6 +185,7 @@ def main():
                     not (rel.as_posix() in {"index.html", "kk/index.html", "en/index.html"}
                          and re.fullmatch(r"/assets/js/home\.js\?v=[0-9a-f]{12}", attrs.get("src", ""))
                          and "defer" in attrs) and
+                    not (tracked and "defer" in attrs and re.fullmatch(r"/assets/js/analytics\.js\?v=[0-9a-f]{12}", attrs.get("src", ""))) and
                     attrs.get("src") != ANALYTICS_SRC and
                     not (rel.as_posix() in {"generator/index.html", "en/generator/index.html"} and attrs.get("type") == "module" and
                          attrs.get("src", "").split("?")[0] == "/assets/js/generator/main.js")):
