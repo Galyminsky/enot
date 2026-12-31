@@ -155,6 +155,9 @@ def destinations(language, slug, event_page, place):
     generator_attrs = ' hreflang="ru"' if language == "kk" else ""
     if event_page and (slug != "generator" or (language, place) == ("en", "footer")):
         generator_attrs += f' data-goatcounter-click="generator-open/{event_page}/{language}/{place}" data-goatcounter-title="Open worksheet generator"'
+    download_label = copy["download"]
+    if slug == "generator":
+        download_label = {"ru": "Скачать приложения", "en": "App downloads"}[language]
     cls = "nav-link" if place == "header" else ""
     return {
         "home": link(copy["home"], route(language), cls=cls, current=slug == ""),
@@ -162,7 +165,7 @@ def destinations(language, slug, event_page, place):
                           cls=f"{cls} nav-link--generator" if cls else "", current=slug == "generator",
                           attrs=generator_attrs),
         "teachers": link(copy["teachers"], route(language, "teachers"), cls=cls, current=slug == "teachers"),
-        "download": link(copy["download"], route(language, "download"), cls=cls, current=slug == "download"),
+        "download": link(download_label, route(language, "download"), cls=cls, current=slug == "download"),
     }
 
 
@@ -286,6 +289,13 @@ def render(path, source, script):
     analytics = ANALYTICS_PAGE.search(source)
     event_page = analytics[1] if analytics else ""
     store_link = store.group()
+    if slug in ("", "teachers", "download", "generator", "404"):
+        target = "#applications" if slug == "download" else route(language, "download") + "#applications"
+        label = {"ru": "Все приложения", "kk": "Барлық қосымша", "en": "All Android apps"}[language]
+        store_link = f'<a class="footer-store__badge" href="{target}">{label}</a>'
+    elif slug == "zachetenot":
+        label = {"ru": "Версия и APK", "kk": "Нұсқа және APK", "en": "Version &amp; APK"}[language]
+        store_link = f'<a class="footer-store__badge" href="{route(language, slug)}#install-title">{label}</a>'
     if not re.search(r'<a\b[^>]*\btabindex="0"', store_link):
         store_link = store_link.replace("<a ", '<a tabindex="0" ', 1)
     source = SKIP.sub(lambda _: f'<a class="skip-link" href="#main" tabindex="0">{LABELS[language]["skip"]}</a>', source, count=1)

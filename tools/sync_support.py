@@ -11,7 +11,11 @@ import sys
 from cache_versions import update_versions
 
 ROOT = Path(__file__).resolve().parents[1]
-MASTERS = {"ru": "index.html", "kk": "kk/index.html", "en": "en/privacy/index.html"}
+MASTERS = {
+    "ru": "index.html", "kk": "kk/index.html", "en": "en/index.html",
+    # Legal documents retain their separately approved fragment.
+    "legal-ru": "privacy/index.html", "legal-kk": "kk/privacy/index.html", "legal-en": "en/privacy/index.html",
+}
 FRAGMENT = re.compile(r"<!-- ENOT Support [^>]*-->[\s\S]*?</dialog>")
 APP = re.compile(r'data-default-app="[^"]*"')
 
@@ -36,6 +40,8 @@ def main():
             raise ValueError(f"Missing support fragment in {path}")
         language = path.relative_to(ROOT).parts[0]
         language = language if language in ("kk", "en") else "ru"
+        if path.parent.name in ("privacy", "terms"):
+            language = "legal-" + language
         app = APP.search(current.group())
         if not app:
             raise ValueError(f"Missing default app in {path}")
