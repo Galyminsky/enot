@@ -155,7 +155,10 @@ def main():
         page.goto(BASE + "download/", wait_until="load")
         page.evaluate("document.fonts.ready")
         fab = page.locator(".enot-support-fab")
-        candidate = page.locator('main a.button[data-goatcounter-click^="google-play/"]').last
+        # The four-card download grid uses two columns; exercise the rightmost
+        # Google Play action in the first row (ZadachEnot), as before testing
+        # a real overlap with the fixed support control.
+        candidate = page.locator('main a.button[data-goatcounter-click="google-play/zadachenot/download/ru/product_card"]')
         candidate.evaluate("""link => {
             const a = link.getBoundingClientRect();
             const b = document.querySelector('.enot-support-fab').getBoundingClientRect();
