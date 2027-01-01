@@ -49,3 +49,19 @@
 .enot-reviews+.home-story{border-block-start:1px solid var(--color-border)}
 @media(min-width:48rem){.home-hero.section--hero{padding-block-end:var(--space-40)}}
 @media(min-width:64rem){.home-hero.section--hero{padding-block-end:var(--space-48)}.home-generator{padding-block:var(--space-56)}}
+
+/* Download cards: identity and description share a row; metadata and actions have their own rhythm. */
+.v2-download-card { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:16px; }
+.v2-download-card .v2-download-identity { align-items:center; min-height:0; }
+.v2-download-card .download-meta { padding-block:12px; border-block:1px solid var(--color-border); }
+.v2-download-card .v2-download-buttons { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.v2-download-card .v2-download-buttons .button { min-width:0; text-align:center; }
+@media(min-width:64rem) {
+ .v2-download-card { grid-template-columns:116px minmax(0,1fr); grid-template-rows:auto 1fr auto auto auto; column-gap:20px; }
+ .v2-download-card .v2-download-identity { display:contents; }
+ .v2-download-card .v2-download-logo { grid-column:1; grid-row:1 / 3; align-self:start; }
+ .v2-download-card .v2-download-identity h3 { grid-column:2; grid-row:1; align-self:end; }
+ .v2-download-card .download-description { grid-column:2; grid-row:2; }
+ .v2-download-card :is(.download-meta,.v2-download-actions,.download-technical) { grid-column:1/-1; }
+}
+@media(max-width:30rem) { .v2-download-card .v2-download-buttons { grid-template-columns:minmax(0,1fr); } }
