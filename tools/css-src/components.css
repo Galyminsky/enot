@@ -47,3 +47,24 @@
 }
 .button:not(:disabled):not([aria-disabled="true"]):active { box-shadow:0 1px 4px rgb(26 59 99 / .12); }
 @media (forced-colors:active) { .principle-card,.difficulty-card,.faq-item,.product-direction,.v2-download-card,.v2-doc { border:1px solid CanvasText; } }
+
+.site-badge, .teacher-checked {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  padding: 7px 11px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--color-primary);
+  color: var(--color-background);
+  font-size: var(--caption-size);
+  line-height: 1.35;
+  font-weight: 700;
+}
+.teacher-checked { align-self: flex-start; }
+.site-badge--warm { background: var(--color-accent); color: var(--color-text); }
+@media (forced-colors: active) {
+  .site-badge, .site-badge--warm, .teacher-checked { border-color: CanvasText; color: CanvasText; background: Canvas; }
+}

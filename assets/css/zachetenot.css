@@ -1,4 +1,2 @@
 .product-page .button-row { align-items: center; }
 .product-page .product-hero__headline { text-wrap: balance; }
-
-main :is(.product-hero p, .product-install h2) .brand-name__lead { color: var(--color-primary); }
