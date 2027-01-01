@@ -50,7 +50,8 @@ const countLabel = n => lang === 'en' ? n + (n === 1 ? ' exercise' : ' exercises
 const pageLabel = n => lang === 'en' ? n + (n === 1 ? ' page' : ' pages') : plural(n, 'страница', 'страницы', 'страниц');
 const defaults = t => ({ difficulty: 'EASY', count: isWord(t) ? 2 : 6, ...(t === 'arithmetic' ? { operation: 'addition', format: 'result' } : t === 'fractions' ? { type: 'mixed' } : t === 'equations' ? { template: 'mixed' } : isWord(t) ? { scenario: 'mixed' } : {}) });
 const UI_MAX_BLOCK_TASKS = 100, UI_MAX_DOCUMENT_TASKS = 500;
-const store = createDraftStore(), key = lang === 'en' ? 'enot.generator.active.en.v1' : 'enot.generator.active.v1', dlg = $('gen-dialog');
+const draftKeys = { ru: 'enot.generator.active.v1', en: 'enot.generator.active.en.v1' };
+const store = createDraftStore(), key = draftKeys[lang], dlg = $('gen-dialog');
 const initialOptions = () => ({ name: true, class: true, date: true, example: false, layout: 'auto' });
 let doc, expanded, page = 0, zoom = 75, mobileView = 'constructor', failed = false, errorText = '', storageError = '', layoutError = '', pages = [], options = initialOptions(), dialogState;
 let exporting = false, displayedPage;
@@ -68,6 +69,7 @@ function persist() {
         storageError = tr("Хранилище черновиков недоступно.", "Draft storage is unavailable.");
         return;
     }
+    $('draft-status').textContent = '';
     const r = store.save(doc, { expectedRevision: savedRevision });
     if (!r.ok) {
         storageError = tr("Черновик не сохранён. ", "Draft not saved. ") + (r.error.code === 'STORAGE_QUOTA' ? tr("Хранилище заполнено.", "Storage is full.") : tr("Хранилище недоступно или черновик изменён в другой вкладке.", "Storage is unavailable or the draft was edited in another tab."));
@@ -83,6 +85,37 @@ function persist() {
     catch {
         storageError = tr("Не удалось сохранить настройки черновика.", "Could not save draft settings.");
     }
+}
+function clearDrafts() {
+    try {
+        const drafts = store.list();
+        if (!drafts.ok) throw Error(drafts.error.code);
+        for (const id of drafts.ids) {
+            const result = store.remove(id);
+            if (!result.ok) throw Error(result.error.code);
+        }
+        for (const activeKey of Object.values(draftKeys))
+            localStorage.removeItem(activeKey);
+    } catch {
+        storageError = tr("Не удалось очистить все черновики. Попробуйте ещё раз.", "Could not clear all drafts. Try again.");
+        status();
+        return;
+    }
+    activeRecord = null;
+    savedRevision = null;
+    resetWorksheet();
+    $('draft-status').textContent = tr("Черновики удалены.", "Drafts cleared.");
+    refresh();
+}
+function resetWorksheet() {
+    doc = createDocument({ title: tr("Математические задания", "Math exercises"), settings: {locale:lang} });
+    savedRevision = null;
+    options = initialOptions();
+    expanded = null;
+    failed = false;
+    errorText = '';
+    storageError = '';
+    page = 0;
 }
 function start() {
     try {
@@ -427,10 +460,42 @@ function exampleFor(b) {
 function measurePages(doc, options, v) {
     if (doc.blocks.reduce((n, b) => n + b.tasks.length, 0) > UI_MAX_DOCUMENT_TASKS)
         throw Error('LAYOUT_LIMIT');
-    return buildPrintPages(doc, createProjection(doc, profile(v)), options, heading, exampleFor);
+    const projection = createProjection(doc, profile(v));
+    const tasks = projection.blocks.flatMap(block => block.tasks);
+    return buildPrintPages(doc, projection, options, heading, exampleFor)
+        .map(sheet => ({ ...sheet, textTasks: sheet.taskNumbers.map(number => tasks[number - 1]) }));
 }
 function paper(page) {
-    return append(make('article', 'gen-paper gen-paper-editorial'), renderPrintSheet(page));
+    const article = append(make('article', 'gen-paper gen-paper-editorial'), renderPrintSheet(page));
+    article.setAttribute('aria-hidden', 'true');
+    return article;
+}
+function renderTextPage(sheet) {
+    const details = $('gen-text-preview');
+    const list = $('gen-text-tasks');
+    details.hidden = !sheet;
+    if (!sheet) details.open = false;
+    list.replaceChildren();
+    if (!sheet) return;
+    $('gen-text-summary').textContent = sheet.solutions
+        ? tr(`Решения текстом — страница ${page + 1} из ${pages.length}`, `Solutions as text — page ${page + 1} of ${pages.length}`)
+        : tr(`Задания текстом — страница ${page + 1} из ${pages.length}`, `Exercises as text — page ${page + 1} of ${pages.length}`);
+    list.start = sheet.taskNumbers[0];
+    for (const task of sheet.textTasks) {
+        const item = append(make('li'), make('p', '', task.statement));
+        if (task.answer !== undefined) {
+            for (const note of [task.direction, task.hint])
+                if (note) append(item, make('p', '', note));
+            const steps = make('ul');
+            for (const step of task.steps ?? []) {
+                const line = step.result !== undefined ? step.explanation : [step.expression, step.explanation].filter(Boolean).join(' — ');
+                if (line) append(steps, make('li', '', line));
+            }
+            if (steps.childElementCount) append(item, steps);
+            append(item, make('p', '', tr(`Ответ: ${task.answer}`, `Answer: ${task.answer}`)));
+        }
+        append(list, item);
+    }
 }
 function renderPreview() {
     layoutError = '';
@@ -461,6 +526,7 @@ function showPage() {
     const current = pages[page] ?? null;
     if (current !== displayedPage) {
         slot.replaceChildren(current ? paper(current) : make('p', 'gen-empty', tr("Предпросмотр появится после добавления заданий.", "The preview will appear after you add exercises.")));
+        renderTextPage(current);
         displayedPage = current;
     }
     slot.dataset.zoom = String(zoom);
@@ -703,14 +769,17 @@ function click(e) {
             dialogState = { kind: 'new' };
             dialog(tr("Создать новый лист", "Create new worksheet"), tr("Текущий рабочий лист будет заменён. Создать пустой документ?", "The current worksheet will be replaced. Create a blank worksheet?"), make('div', 'gen-dialog-body'), [btn(tr("Отмена", "Cancel"), 'close'), btn(tr("Создать новый лист", "Create new worksheet"), 'confirm-new', 'gen-button gen-primary')]);
             break;
+        case 'clear-drafts':
+            $('draft-status').textContent = '';
+            dialogState = { kind: 'clear-drafts' };
+            dialog(tr("Удалить черновики?", "Clear drafts?"), tr("Будут удалены все черновики генератора на русском и английском, включая текущий лист.", "This removes all Russian and English generator drafts, including the current worksheet."), make('div', 'gen-dialog-body'), [btn(tr("Отмена", "Cancel"), 'close'), btn(tr("Удалить черновики", "Clear drafts"), 'confirm-clear-drafts', 'gen-button gen-primary')]);
+            break;
+        case 'confirm-clear-drafts':
+            clearDrafts();
+            dlg.close();
+            break;
         case 'confirm-new':
-            doc = createDocument({ title: tr("Математические задания", "Math exercises"), settings: {locale:lang} });
-            savedRevision = null;
-            options = initialOptions();
-            expanded = null;
-            failed = false;
-            errorText = '';
-            page = 0;
+            resetWorksheet();
             persist();
             refresh();
             dlg.close();

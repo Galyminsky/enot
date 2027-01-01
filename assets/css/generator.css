@@ -130,3 +130,18 @@
   .gen-page-tools .gen-text{min-height:44px}
   .gen-card:after{right:8px;top:-20px;width:28px;height:28px}
 }
+
+/* Keep the selected state visible with colors disabled. */
+.gen-main button[aria-pressed="true"] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.gen-draft { padding: 0 20px; font-size: .875rem; color: var(--color-text-secondary); }
+.gen-draft .gen-text { padding-inline: 0; }
+#draft-status:empty { margin: 0; }
+.gen-text-preview { margin: 0 14px 14px; overflow-wrap: anywhere; }
+.gen-text-preview summary { cursor: pointer; padding: 12px 4px; color: var(--color-primary); font-weight: 700; }
+.gen-text-preview summary:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.gen-text-preview li p { margin: 4px 0; }
+.gen-text-preview li + li { margin-top: 8px; }

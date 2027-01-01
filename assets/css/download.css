@@ -38,3 +38,5 @@
   .v2-download-hero .v2-sparkles { width:36px; }
   .v2-download-hero .v2-download-art::after { width:32px; bottom:4px; }
 }
+
+main h3 .brand-name__lead { color: var(--color-primary); }
