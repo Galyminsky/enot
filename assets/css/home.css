@@ -16,7 +16,6 @@
 .landing .home-principles .principle-card:nth-child(2) { background: var(--color-background); }
 .landing .home-principles .principle-card:nth-child(3) { background: #e5f4eb; }
 .landing .home-generator { background: var(--color-surface-blue); }
-.landing .home-generator__badge:not(.home-generator__badge--warm) { background: var(--color-background); }
 /* Reserve a dedicated margin for decorative stars, even on narrow screens. */
 .landing :is(#catalog-title,#worksheet-generator-title,#home-teacher-title,#story-title) {
   position: relative;
@@ -308,5 +307,3 @@
   .landing-tabs a[aria-selected="true"] { border: 2px solid ButtonText; text-decoration: underline; }
   .landing-preview-frame { border-color: CanvasText; }
 }
-
-main :is(h2, h3, p) .brand-name__lead { color: var(--color-primary); }

@@ -177,8 +177,11 @@
 .footer-social { justify-content: center; min-inline-size: 48px; border-radius: var(--radius-md); }
 .footer-social img { inline-size: 24px; filter: brightness(0) invert(1); }
 .footer-social:hover { background: rgb(255 255 255 / .16); }
-.site-footer .brand-name__lead { color: #ffd08a; }
-.site-footer .brand-name__end { color: var(--color-background); }
+.site-footer .brand-name {
+  background: var(--color-background);
+  border-radius: var(--radius-md);
+  padding: 2px 7px;
+}
 .footer-store__badge img { inline-size: 116px; max-inline-size: 100%; }
 .footer-bottom {
   display: grid;
@@ -227,7 +230,7 @@
   .shell-apps > .shell-app-list { inset-block-start: calc(100% + var(--space-4)); inset-inline-start: 0; min-inline-size: 12rem; }
 }
 @media (forced-colors: active) {
-  .site-footer .brand-name__lead, .site-footer .brand-name__end { color: LinkText; }
+  .site-footer .brand-name { background: Canvas; }
   .shell-menu-toggle, .nav-link--generator, .shell-language > summary, .header-languages > [aria-current], .language-menu > [aria-current] { border: 1px solid ButtonText; }
   .shell-menu[open] .shell-menu-icon { forced-color-adjust: none; color: ButtonText; }
 }
