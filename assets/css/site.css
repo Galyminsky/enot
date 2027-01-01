@@ -231,7 +231,7 @@ a:hover { text-decoration-thickness: .12em; }
 /* Surface elevation: keep existing colors and geometry. Only actionable controls respond to hover. */
 .button:not(:disabled):not([aria-disabled="true"]) { box-shadow:var(--shadow-control); }
 .principle-card,.difficulty-card,.faq-item,.product-direction,.v2-download-card,.v2-doc,.legal-toc,.legal-related { box-shadow:var(--shadow-surface); }
-.teacher-checked,.v2-status,.v2-warning { box-shadow:var(--shadow-control); }
+.v2-status,.v2-warning { box-shadow:var(--shadow-control); }
 .v2-download-card .faq-item { box-shadow:none; }
 @media (hover:hover) and (pointer:fine) {
   .button:not(:disabled):not([aria-disabled="true"]),.home-contact-card,.product-document-card,.v2-doc[href]:not([aria-disabled="true"]) { transition:box-shadow .18s ease; }
@@ -247,7 +247,7 @@ a:hover { text-decoration-thickness: .12em; }
   inline-size: fit-content;
   max-inline-size: 100%;
   padding: 7px 11px;
-  border: 1px solid transparent;
+  border: 1px solid #c9dff9;
   border-radius: 10px;
   background: var(--color-background);
   color: var(--color-primary);
@@ -256,8 +256,7 @@ a:hover { text-decoration-thickness: .12em; }
   font-weight: 700;
 }
 .teacher-checked { align-self: flex-start; }
-.site-badge--warm { background: var(--color-surface-warm); color: var(--color-text); }
-.teacher-checked { border-color: var(--color-border); }
+.site-badge--warm { border-color: #ebcfa7; color: var(--color-accent-text); }
 @media (forced-colors: active) {
   .site-badge, .site-badge--warm, .teacher-checked { border-color: CanvasText; color: CanvasText; background: Canvas; }
 }

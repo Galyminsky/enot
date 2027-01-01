@@ -2,6 +2,7 @@
 .download-app-grid .v2-download-card { gap: 16px; }
 .download-app-grid .v2-download-identity { align-items: center; gap: clamp(12px, 2vw, 20px); min-height: 0; }
 .download-app-grid h3 { font-size: clamp(1.2rem, 1.9vw, 1.75rem); line-height: 1.15; }
+.download-identity-copy { display: grid; gap: 8px; min-inline-size: 0; }
 .download-description { color: var(--color-text-secondary); max-inline-size: 48ch; }
 .download-meta {
   display: grid;
@@ -28,8 +29,8 @@
   justify-content: center;
   min-block-size: var(--control-min);
 }
-.download-app-grid .v2-download-buttons { display: flex; flex-wrap: wrap; align-items: stretch; gap: 12px; }
-.download-app-grid .v2-download-buttons > .button { flex: 1 1 100%; width: auto; min-width: 0; padding-inline: 12px; }
+.download-app-grid .v2-download-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 12px; }
+.download-app-grid .v2-download-buttons > .button { width: 100%; min-width: 0; padding-inline: 12px; }
 .download-app-grid .v2-download-buttons > button:disabled {
   background: var(--color-surface);
   border-color: var(--color-border);
@@ -40,11 +41,10 @@
 @media (min-width: 64rem) {
   .download-app-grid .v2-download-logo { width: 116px; }
   .download-app-grid { row-gap: 16px; }
-  .download-app-grid .v2-download-buttons { flex-wrap: nowrap; }
-  .download-app-grid .v2-download-buttons > .button { flex: 1 1 0; padding-inline: 8px; }
+  .download-app-grid .v2-download-buttons > .button { padding-inline: 8px; }
   .download-app-grid .v2-download-actions { margin-top: auto; }
   @supports (grid-template-rows: subgrid) {
-    .download-app-grid .v2-download-card { display: grid; grid-row: span 5; grid-template-rows: subgrid; row-gap: 16px; }
+    .download-app-grid .v2-download-card { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 16px; }
     .download-app-grid .v2-download-actions { margin-top: 0; }
     .download-app-grid .v2-download-card > .faq-item { align-self: start; }
   }
@@ -55,6 +55,9 @@
   .download-description { font-size: var(--caption-size); }
   .download-app-grid .v2-download-actions, .download-app-grid .v2-download-buttons { gap: 8px; }
   .download-app-grid .v2-download-buttons > .button { min-block-size: var(--control-min); padding-block: 10px; }
+}
+@media (max-width: 30rem) {
+  .download-app-grid .v2-download-buttons { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 359px) {
   .download-meta { grid-template-columns: minmax(0, 1fr); }
