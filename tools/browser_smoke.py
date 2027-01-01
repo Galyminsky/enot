@@ -6,6 +6,7 @@ import mimetypes
 import io
 import struct
 import zipfile
+import zlib
 import re
 from playwright.sync_api import sync_playwright, expect
 
@@ -25,6 +26,53 @@ def assert_png(data):
             return
         offset += 12 + length
     raise AssertionError("PNG is missing 300 DPI metadata")
+
+
+def png_pixels(data):
+    chunks = []
+    offset = 8
+    while offset < len(data):
+        length, kind = struct.unpack_from(">I4s", data, offset)
+        if kind == b"IDAT":
+            chunks.append(data[offset + 8:offset + 8 + length])
+        offset += length + 12
+    return zlib.decompress(b"".join(chunks))
+
+
+def assert_pdf_matches_png(pdf, images):
+    a4 = b"/MediaBox [0 0 595.2756 841.8898]"
+    assert pdf.count(a4) == len(images)
+    streams = list(re.finditer(rb"/Subtype /Image[^\n]+ /Length (\d+) >>\nstream\n", pdf))
+    assert len(streams) == len(images)
+    for stream, png in zip(streams, images, strict=True):
+        start = stream.end()
+        assert zlib.decompress(pdf[start:start + int(stream[1])]) == png_pixels(png)
+
+
+def check_text_preview(page, locale):
+    details = page.locator("#gen-text-preview")
+    summary = details.locator("summary")
+    tasks = details.locator("#gen-text-tasks")
+    answer = re.compile(r"Ответ:|Answer:")
+    for width in (1440, 360, 320):
+        page.set_viewport_size({"width": width, "height": 900})
+        mobile_preview = page.locator('.gen-mobile-tabs [data-action="preview"]')
+        if mobile_preview.is_visible() and mobile_preview.get_attribute("aria-pressed") == "false":
+            mobile_preview.press("Enter")
+        page.locator('[data-view="color"]').press("Enter")
+        if details.get_attribute("open") is None:
+            summary.press("Enter")
+        expect(tasks.locator(":scope > li").first).to_be_visible()
+        expect(tasks).not_to_contain_text(answer)
+        solutions = page.locator('[data-view="solutions"]')
+        solutions.press("Enter")
+        expect(solutions).to_have_attribute("aria-pressed", "true")
+        assert solutions.evaluate("(el) => getComputedStyle(el).textDecorationLine") == "underline"
+        expect(solutions).to_be_focused()
+        expect(tasks).to_contain_text(answer)
+        expect(page.locator("#paper-slot article")).to_have_attribute("aria-hidden", "true")
+        assert page.evaluate("document.documentElement.scrollWidth === document.documentElement.clientWidth")
+    print(f"Accessible text preview ({locale}): desktop, 360 and 320, keyboard and mode checked.")
 
 
 def pages():
@@ -506,6 +554,8 @@ def main():
         g.set_viewport_size({"width":390,"height":844})
         g.locator('.gen-mobile-tabs [data-action="preview"]').click()
         expect(g.locator('#paper-slot .gen-paper')).to_be_visible()
+        check_text_preview(g, "ru")
+        g.set_viewport_size({"width": 390, "height": 844})
         g.locator('[data-action="pdf"]').click()
         expect(g.locator('#gen-dialog')).to_be_visible()
         for checked in g.locator('#gen-dialog input:checked').all():
@@ -534,9 +584,18 @@ def main():
         with zipfile.ZipFile(io.BytesIO(downloaded.value.path().read_bytes())) as archive:
             assert archive.testzip() is None
             assert archive.namelist() == [f"page-{i:03}.png" for i in range(1, expected_pages + 1)]
-            for image in archive.infolist():
-                assert_png(archive.read(image))
+            images = [archive.read(image) for image in archive.infolist()]
+            for image in images:
+                assert_png(image)
         expect(g.locator('#gen-dialog')).to_be_hidden()
+        g.locator('[data-action="pdf"]').click()
+        for version in ("color", "monochrome", "solutions"):
+            g.locator(f'#gen-dialog input[value="{version}"]').check()
+        with g.expect_download(timeout=120000) as downloaded:
+            g.locator('#gen-dialog [data-action="confirm-print"]').click()
+        combined_pdf = downloaded.value.path().read_bytes()
+        assert_pdf_matches_png(combined_pdf, images)
+        print(f"Downloaded A4 PDF and ZIP: {len(images)} pages with identical bitmap data and order.")
         g.locator('.gen-mobile-tabs [data-action="constructor"]').click()
         g.locator('.gen-management [data-action="new"]').click()
         g.locator('#gen-dialog [data-action="confirm-new"]').click()
@@ -603,6 +662,24 @@ def main():
         g.reload(wait_until="load")
         expect(g.locator("#block-count")).to_have_text("8 blocks")
         assert g.evaluate("window.__cspViolations") == [], "English generator CSP violation"
+        check_text_preview(g, "en")
+        g.locator('.gen-mobile-tabs [data-action="constructor"]').click()
+        g.evaluate("localStorage.setItem('unrelated-test-key', 'keep')")
+        draft_count = g.evaluate("Object.keys(localStorage).filter(k => k.startsWith('enot.generator.draft.')).length")
+        assert draft_count > 2  # includes previous documents as well as the two active drafts
+        g.locator('[data-action="clear-drafts"]').press("Enter")
+        expect(g.locator('#gen-dialog')).to_be_visible()
+        g.keyboard.press("Escape")
+        assert g.evaluate("localStorage.getItem('enot.generator.active.en.v1')") is not None
+        g.locator('[data-action="clear-drafts"]').press("Enter")
+        g.locator('[data-action="confirm-clear-drafts"]').press("Enter")
+        expect(g.locator('#draft-status')).to_have_text("Drafts cleared.")
+        assert g.evaluate("""() => Object.keys(localStorage).filter(k =>
+            k.startsWith('enot.generator.draft.') || k.startsWith('enot.generator.active.'))""") == []
+        assert g.evaluate("localStorage.getItem('unrelated-test-key')") == "keep"
+        g.reload()
+        expect(g.locator("#block-count")).to_have_text("1 block")
+        print(f"Draft privacy: {draft_count} current/historical documents cleared; cancel and reload passed.")
         g.close()
         print("English generator: eight families, all page modes, separate draft, PDF and reload passed.")
 

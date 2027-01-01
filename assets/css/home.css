@@ -308,3 +308,5 @@
   .landing-tabs a[aria-selected="true"] { border: 2px solid ButtonText; text-decoration: underline; }
   .landing-preview-frame { border-color: CanvasText; }
 }
+
+main :is(h2, h3, p) .brand-name__lead { color: var(--color-primary); }
