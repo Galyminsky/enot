@@ -249,14 +249,15 @@ a:hover { text-decoration-thickness: .12em; }
   padding: 7px 11px;
   border: 1px solid transparent;
   border-radius: 10px;
-  background: var(--color-primary);
-  color: var(--color-background);
+  background: var(--color-background);
+  color: var(--color-primary);
   font-size: var(--caption-size);
   line-height: 1.35;
   font-weight: 700;
 }
 .teacher-checked { align-self: flex-start; }
-.site-badge--warm { background: var(--color-accent); color: var(--color-text); }
+.site-badge--warm { background: var(--color-surface-warm); color: var(--color-text); }
+.teacher-checked { border-color: var(--color-border); }
 @media (forced-colors: active) {
   .site-badge, .site-badge--warm, .teacher-checked { border-color: CanvasText; color: CanvasText; background: Canvas; }
 }
